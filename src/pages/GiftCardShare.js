@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { HiOutlineEye, HiOutlineShoppingBag, HiOutlineShieldCheck } from "react-icons/hi";
 import SEO from "../components/SEO";
+import OttoIcon from "../components/OttoIcon";
 import "./GiftCardShare.css";
 
 import { getApiUrl } from "../config/env";
@@ -31,7 +31,9 @@ const GiftCardShare = () => {
       try {
         const res = await fetch(getApiUrl(`gift-cards/share/${id}`));
         const json = await res.json();
-        if (json.success && json.data) {
+        // Backend now returns { status, message, data, errors?, code? }.
+        // 2xx with a payload means success; tolerate the legacy `success` flag.
+        if (res.ok && json?.error !== true && json?.data) {
           setGiftData(json.data);
         }
       } catch (e) {
@@ -136,19 +138,19 @@ const GiftCardShare = () => {
           <div className="benefits benefits-with-icons">
             <div className="benefit-item">
               <span className="benefit-icon" aria-hidden>
-                <HiOutlineEye size={20} />
+                <OttoIcon name="eye-outline" size={20} />
               </span>
               <span><strong>View your balance</strong> – See how much you have to spend</span>
             </div>
             <div className="benefit-item">
               <span className="benefit-icon" aria-hidden>
-                <HiOutlineShoppingBag size={20} />
+                <OttoIcon name="shopping-bag-outline" size={20} />
               </span>
               <span><strong>Use at checkout</strong> – Pay at thousands of merchants</span>
             </div>
             <div className="benefit-item">
               <span className="benefit-icon" aria-hidden>
-                <HiOutlineShieldCheck size={20} />
+                <OttoIcon name="shield-outline" size={20} />
               </span>
               <span><strong>Safe & instant</strong> – No plastic, no expiry hassle</span>
             </div>
