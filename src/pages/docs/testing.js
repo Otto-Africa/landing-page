@@ -17,7 +17,7 @@ const Testing = () => {
     { href: "#test-keys", label: "Test API Keys" },
     { href: "#test-data", label: "Test Data" },
     { href: "#checklist", label: "Testing Checklist" },
-    { href: "#demo-bank", label: "Demo Bank (NUBAN / MoMo)" },
+    { href: "#demo-bank", label: "Demo Bank (bank / MoMo)" },
     { href: "#webhooks", label: "Testing Webhooks" },
     { href: "#collect-pay", label: "Collect & Pay Notes" },
     { href: "#go-live", label: "Go Live Checklist" },
@@ -296,7 +296,7 @@ curl -X GET "https://api.ottoafrica.com/api/merchant/giftcards" \\
             </div>
           </div>
 
-          <h2 id="demo-bank">Demo Bank (Scan Cash NUBAN / MoMo)</h2>
+          <h2 id="demo-bank">Demo Bank (Scan Cash bank / MoMo)</h2>
 
           <p>
             Scan Cash wallets use Scan-issued identifiers (
@@ -310,7 +310,7 @@ curl -X GET "https://api.ottoafrica.com/api/merchant/giftcards" \\
             </a>{" "}
             to simulate a credit into an Scan Cash wallet without a real
             payment processor. Invoices are paid with QR, mobile money, or Scan
-            Cash — not a dedicated NUBAN.
+            Cash — not a dedicated bank account number.
           </p>
 
           <div className="docs-alert info">
@@ -325,7 +325,7 @@ curl -X GET "https://api.ottoafrica.com/api/merchant/giftcards" \\
             </h4>
             <ol className="text-blue-800 text-sm space-y-2 list-decimal list-inside">
               <li>
-                Copy an Scan Cash NUBAN (<code>888…</code> / <code>999…</code>)
+                Copy a Scan Cash wallet number (<code>888…</code> / <code>999…</code>)
                 or matching MoMo number from a merchant or customer wallet
                 screen.
               </li>
@@ -352,7 +352,7 @@ curl -X GET "https://api.ottoafrica.com/api/merchant/giftcards" \\
             <br />
             <span className="description">
               Resolve an Scan Cash wallet — query params: <code>account</code>,{" "}
-              <code>rail</code> (<code>nuban</code> | <code>momo</code>),
+              <code>rail</code> (<code>bank</code> | <code>momo</code>),
               optional <code>network</code> for MoMo
             </span>
           </div>
@@ -368,13 +368,13 @@ curl -X GET "https://api.ottoafrica.com/api/merchant/giftcards" \\
 
           <CodeBlock
             language="bash"
-            code={`# Lookup an Scan Cash wallet (customer NUBAN)
-curl "http://localhost:3000/api/public/demo-bank/lookup?account=9990000002&rail=nuban"
+            code={`# Lookup a Scan Cash wallet (customer account)
+curl "http://localhost:3000/api/public/demo-bank/lookup?account=9990000002&rail=bank"
 
 # Simulate bank transfer into Scan Cash
 curl -X POST "http://localhost:3000/api/public/demo-bank/transfer" \\
   -H "Content-Type: application/json" \\
-  -d '{"account_number":"9990000002","amount_minor":1200,"rail":"nuban","narration":"Test top-up"}'
+  -d '{"account_number":"9990000002","amount_minor":1200,"rail":"bank","narration":"Test top-up"}'
 
 # Direct inbound webhook (Scan Cash only)
 curl -X POST "http://localhost:3000/api/webhooks/scan-wallet/inbound" \\

@@ -229,7 +229,7 @@ function App() {
         {/* Checkout */}
         <Route path="/checkout" element={<Checkout />} />
 
-        {/* Demo bank — simulate NUBAN / MoMo transfers (non-production) */}
+        {/* Demo bank — simulate bank / MoMo transfers (non-production) */}
         <Route path={paths.DEMO_BANK} element={<DemoBank />} />
         <Route path="/test-bank" element={<DemoBank />} />
 

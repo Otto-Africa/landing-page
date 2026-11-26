@@ -21,7 +21,7 @@ const DemoBank = () => {
     const initialRail = searchParams.get("rail");
     if (initialRail === "momo") return "momo";
     if (initialRail === "ussd") return "ussd";
-    return "nuban";
+    return "bank";
   });
   const [momoNetwork, setMomoNetwork] = useState(
     searchParams.get("network") || "mtn",
@@ -253,9 +253,9 @@ const DemoBank = () => {
           <div className="demo-bank-rail-toggle">
             <button
               type="button"
-              className={rail === "nuban" ? "active" : ""}
+              className={rail === "bank" ? "active" : ""}
               onClick={() => {
-                setRail("nuban");
+                setRail("bank");
                 startNewPayment();
               }}
             >

@@ -188,7 +188,7 @@ const DocsIndex = () => {
                 >
                   Demo Bank
                 </Link>{" "}
-                — simulate NUBAN and MoMo credits into Scan Cash wallets (local /
+                — simulate bank and MoMo credits into Scan Cash wallets (local /
                 test / staging)
               </li>
               <li>

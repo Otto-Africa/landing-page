@@ -329,12 +329,12 @@ function verifyWebhookSignature(rawBody, signatureHeader, secret) {
           <p>
             The fastest way to trigger an Scan Cash credit in sandbox is Scan
             Demo Bank. Invoice <code>collect.paid</code> is no longer driven by
-            a dedicated NUBAN — pay invoices with QR, mobile money, or Scan
+            a dedicated wallet account — pay invoices with QR, mobile money, or Scan
             Cash.
           </p>
 
           <ol className="list-decimal list-inside space-y-2 mb-6">
-            <li>Copy a merchant or customer Scan Cash NUBAN (888… / 999…)</li>
+            <li>Copy a merchant or customer Scan Cash wallet number (888… / 999…)</li>
             <li>
               Open{" "}
               <a href="/demo-bank" className="text-[#0B2B26] hover:underline">
