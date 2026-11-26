@@ -31,7 +31,7 @@ const DEFAULT_API_HOSTS = {
 
 const DEFAULT_MERCHANT_PORTAL_HOSTS = {
   [ENV.LOCAL]: "http://localhost:3001",
-  [ENV.TEST]: "https://otto-admin-test.vercel.app",
+  [ENV.TEST]: "https://business-test.ottoafrica.com",
   [ENV.STAGING]: "https://business-staging.ottoafrica.com",
   [ENV.PRODUCTION]: "https://business.ottoafrica.com",
 };
