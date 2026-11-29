@@ -68,5 +68,7 @@ export const paths = {
 
   // Pay (merchant QR scan)
   PAY: "/pay/:qrId",
+  // Bill split web pay page
+  SPLIT: "/split/:token",
 
 };

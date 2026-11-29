@@ -127,3 +127,30 @@ export async function cancelDirectDebit(collectId, debitRequestId) {
     },
   );
 }
+
+/**
+ * Start paying a customer's collect by debit card. Returns
+ * { debitRequestId, status, checkoutUrl }: the card form is the bank
+ * partner's hosted page at checkoutUrl.
+ */
+export async function initiateCardPayment(collectId, idempotencyKey) {
+  const res = await fetch(
+    `${getApiRoot()}/api/public/collect/${encodeURIComponent(collectId)}/card/initiate`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: "{}",
+    },
+  );
+  let json = {};
+  try {
+    json = await res.json();
+  } catch (_) {}
+  if (!res.ok) {
+    throw new Error(json.message || "Card payments are unavailable right now. Try mobile money.");
+  }
+  return json.data ?? json;
+}

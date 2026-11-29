@@ -76,6 +76,7 @@ import GiftCardShare from "./pages/GiftCardShare";
 import GiftCardReceive from "./pages/GiftCardReceive";
 import InvestmentGiftReceive from "./pages/InvestmentGiftReceive";
 import PayPage from "./pages/PayPage";
+import SplitPayPage from "./pages/SplitPayPage";
 import Pricing from "./pages/Pricing";
 import Checkout from "./pages/Checkout";
 
@@ -221,6 +222,8 @@ function App() {
 
         {/* Pay – scan merchant QR: /pay/:qrId?amount= (deeplink to app or download) */}
         <Route path="/pay/:qrId" element={<PayPage />} />
+        {/* Bill split: one friend pays their share (MoMo or card), no Scan account needed */}
+        <Route path="/split/:token" element={<SplitPayPage />} />
 
         {/* Pricing */}
         <Route path="/pricing" element={<Pricing />} />
