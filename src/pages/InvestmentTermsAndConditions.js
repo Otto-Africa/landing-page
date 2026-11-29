@@ -95,8 +95,8 @@ const InvestmentTermsAndConditions = () => {
               <h2 className="text-2xl font-medium text-gray-900 mb-4">7. Governing Law and Contact</h2>
               <p className="text-gray-700 leading-relaxed mb-4">
                 These Investment Terms are governed by the laws of Ghana. Any disputes shall be subject to the exclusive jurisdiction of the courts of Ghana. For questions about these Investment Terms or about investment certificates on Scan, please contact us at{" "}
-                <a href="mailto:legal@scanafrica.com" className="text-scan-blue hover:underline">
-                  legal@scanafrica.com
+                <a href="mailto:contact@ottoafrica.com" className="text-scan-blue hover:underline">
+                  contact@ottoafrica.com
                 </a>.
               </p>
             </div>

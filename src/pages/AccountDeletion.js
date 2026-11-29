@@ -207,7 +207,7 @@ const AccountDeletion = () => {
               <ul className="list-none pl-0 mb-6 text-gray-700 space-y-2">
                 <li className="flex items-center">
                   <span className="font-semibold w-24">Email:</span>
-                  <a href="mailto:support@scanafrica.com" className="text-scan-blue hover:underline">support@scanafrica.com</a>
+                  <a href="mailto:support@ottoafrica.com" className="text-scan-blue hover:underline">support@ottoafrica.com</a>
                 </li>
                 <li className="flex items-center">
                   <span className="font-semibold w-24">In-App:</span>

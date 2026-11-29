@@ -89,7 +89,7 @@ const CookiePolicy = () => {
 
               <h2 className="text-2xl font-medium text-gray-900 mt-8 mb-4">5. Contact Us</h2>
               <p className="text-gray-700 leading-relaxed mb-4">
-                If you have any questions about our use of cookies, please contact us at <a href="mailto:privacy@scanafrica.com" className="text-scan-blue hover:underline">privacy@scanafrica.com</a>.
+                If you have any questions about our use of cookies, please contact us at <a href="mailto:support@ottoafrica.com" className="text-scan-blue hover:underline">support@ottoafrica.com</a>.
               </p>
             </div>
           </div>

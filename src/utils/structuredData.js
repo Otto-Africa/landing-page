@@ -28,7 +28,7 @@ export const getOrganizationSchema = () => ({
   contactPoint: {
     "@type": "ContactPoint",
     contactType: "Customer Service",
-    email: "contact@scanafrica.com",
+    email: "contact@ottoafrica.com",
     availableLanguage: ["English"],
   },
   sameAs: [

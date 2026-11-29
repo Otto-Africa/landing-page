@@ -147,10 +147,10 @@ const Security = () => {
                 <p className="text-gray-700 mb-4">
                   <strong>Email:</strong>{" "}
                   <a
-                    href="mailto:contact@scanafrica.com"
+                    href="mailto:contact@ottoafrica.com"
                     className="text-scan-blue hover:text-black"
                   >
-                    contact@scanafrica.com
+                    contact@ottoafrica.com
                   </a>
                 </p>
                 <p className="text-gray-700 text-sm">

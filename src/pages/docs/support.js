@@ -68,10 +68,10 @@ const Support = () => {
                 Send us an email for technical questions and support.
               </p>
               <a
-                href="mailto:contact@scanafrica.com"
+                href="mailto:contact@ottoafrica.com"
                 className="text-scan-blue hover:text-black font-medium text-sm"
               >
-                contact@scanafrica.com
+                contact@ottoafrica.com
               </a>
             </div>
 
@@ -236,10 +236,10 @@ const Support = () => {
                 <p>
                   📧{" "}
                   <a
-                    href="mailto:contact@scanafrica.com"
+                    href="mailto:contact@ottoafrica.com"
                     className="text-scan-blue hover:text-black"
                   >
-                    contact@scanafrica.com
+                    contact@ottoafrica.com
                   </a>
                 </p>
                 <p>
