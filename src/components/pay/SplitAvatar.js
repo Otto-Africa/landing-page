@@ -1,11 +1,14 @@
 import React, { useState } from "react";
 
-// Same five illustrated avatars and tile colours as the Scan app, picked by
-// the server's preset number, so a person looks the same on both.
-const IMAGES = [1, 2, 3, 4, 5].map((n) => `/img/avatars/avatar${n}.webp`);
+// Same 45 Memoji faces and tile colours as the Scan app, picked by the
+// server's preset number, so a person looks the same on both.
+const IMAGES = Array.from(
+  { length: 45 },
+  (_, i) => `/img/memoji/memoji_${String(i + 1).padStart(2, "0")}.webp`,
+);
 const TILES = ["#E7DDF7", "#F6E2C8", "#DCEBF7", "#F7D9E0", "#DDF0E4", "#F3E9C9"];
 
-/** A person's profile photo, or their illustrated avatar when there is none. */
+/** A person's profile photo, or their Memoji face when there is none. */
 export default function SplitAvatar({ avatar, size = 56, className = "" }) {
   const [failed, setFailed] = useState(false);
   const preset = Number.isFinite(avatar?.preset) ? Math.abs(avatar.preset) : 0;
