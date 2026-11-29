@@ -24,7 +24,7 @@ const ENV_ALIASES = {
 
 const DEFAULT_API_HOSTS = {
   [ENV.LOCAL]: "http://localhost:3000",
-  [ENV.TEST]: "http://10.11.12.118",
+  [ENV.TEST]: "https://api-test.ottoafrica.com",
   [ENV.STAGING]: "http://10.11.12.119",
   [ENV.PRODUCTION]: "https://api.ottoafrica.com",
 };
@@ -71,7 +71,26 @@ function resolveApiBaseUrl(appEnv) {
     envUrl("REACT_APP_API_BASE_URL") ||
     DEFAULT_API_HOSTS[appEnv];
 
-  return withApiPrefix(selected);
+  return withApiPrefix(secureApiUrl(selected, appEnv));
+}
+
+function isLocalHost(url) {
+  return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(url || "");
+}
+
+/**
+ * A page served over https can't call an http API (mixed content, and the
+ * CSP only allows http for localhost). When the configured URL is plain http
+ * on a remote host, use the environment's https default instead.
+ */
+function secureApiUrl(url, appEnv) {
+  const pageIsHttps =
+    typeof window !== "undefined" && window.location?.protocol === "https:";
+  if (!pageIsHttps || !/^http:\/\//i.test(url || "") || isLocalHost(url)) {
+    return url;
+  }
+  const fallback = DEFAULT_API_HOSTS[appEnv];
+  return /^https:\/\//i.test(fallback || "") ? fallback : url;
 }
 
 function resolveMerchantPortalUrl(appEnv) {
