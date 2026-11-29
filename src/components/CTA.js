@@ -32,7 +32,7 @@ const CTA = () => {
             </a>
             <div className="flex gap-3 justify-center scroll-animate delay-300">
               <a
-                href="https://play.google.com/store/apps/details?id=com.scan.customer"
+                href="https://play.google.com/store/apps/details?id=com.otto.customer"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-black text-white px-6 py-4 rounded-full hover:bg-gray-800 transition-colors duration-200 font-medium text-sm flex items-center gap-2"

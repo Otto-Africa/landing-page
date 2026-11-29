@@ -6,8 +6,8 @@ import "./GiftCardShare.css";
 
 import { getApiUrl } from "../config/env";
 
-const IOS_APP_URL = "https://apps.apple.com/app/scan/id123456789";
-const ANDROID_APP_URL = "https://play.google.com/store/apps/details?id=com.scan.customer";
+const IOS_APP_URL = "https://apps.apple.com/app/scan-mobile/id1234567890";
+const ANDROID_APP_URL = "https://play.google.com/store/apps/details?id=com.otto.customer";
 
 /**
  * Get Device O S.
