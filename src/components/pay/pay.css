@@ -325,6 +325,11 @@
   margin-top: 10px;
 }
 
+/* Comes after the checkout or a result card, not straight after a button. */
+.pay-open-app {
+  margin-top: 12px;
+}
+
 .pay-btn.primary {
   background: var(--pay-brand);
   color: #fff;

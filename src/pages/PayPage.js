@@ -76,11 +76,9 @@ function useOpenInApp(deepLink, readyForAndroid) {
 
 const OpenInScan = ({ onPhone, open }) =>
   onPhone ? (
-    <>
-      <button type="button" className="pay-btn secondary" onClick={open}>
-        Have Scan? Open in the app
-      </button>
-    </>
+    <button type="button" className="pay-btn secondary pay-open-app" onClick={open}>
+      Have Scan? Open in the app
+    </button>
   ) : null;
 
 /** Pays a collect (col_…): an invoice link, a live amount QR, or one this page just opened. */
@@ -178,7 +176,8 @@ const CollectPay = ({ qrId, collectId }) => {
     );
   }
 
-  if (summary.approval_required) {
+  // Only an open request sends the payer to the app; a closed one says so below.
+  if (summary.approval_required && summary.status === "awaiting_payment") {
     return (
       <PayShell>
         {seo}
