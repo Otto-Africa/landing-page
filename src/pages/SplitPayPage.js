@@ -72,9 +72,11 @@ const SplitPayPage = () => {
       setShare(await fetchShare(token));
       setLoadError("");
     } catch (err) {
-      setBadLink(err.status === 404);
+      // 404: no such share; 400/422: the token itself is malformed.
+      const bad = [400, 404, 422].includes(err.status);
+      setBadLink(bad);
       setLoadError(
-        err.status === 404
+        bad
           ? "This link isn't valid. Ask the person who sent it for a new one."
           : "We couldn't load this request. Check your connection and try again.",
       );
