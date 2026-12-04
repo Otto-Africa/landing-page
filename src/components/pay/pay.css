@@ -764,3 +764,40 @@
   height: 86%;
   object-fit: contain;
 }
+
+/* Amount entry for QRs with no amount (shop counter QR, person QR). */
+.pay-amount-field {
+  position: relative;
+}
+
+.pay-amount-currency {
+  position: absolute;
+  left: 16px;
+  top: 15px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--pay-subtle);
+  pointer-events: none;
+}
+
+.pay-amount-input {
+  padding-left: 62px;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-optional {
+  font-weight: 400;
+  color: var(--pay-subtle);
+}
+
+.pay-request-logo {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--pay-hairline);
+}
