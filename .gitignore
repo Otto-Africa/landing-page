@@ -27,3 +27,7 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Internal notes stay out of git
+*.md
+/setup-env.sh
