@@ -68,7 +68,7 @@ export const paths = {
 
   // Pay (merchant QR scan)
   PAY: "/pay/:qrId",
+  // Bill split web pay page
+  SPLIT: "/split/:token",
 
-  // Demo bank (NUBAN / MoMo sandbox transfers)
-  DEMO_BANK: "/demo-bank",
 };

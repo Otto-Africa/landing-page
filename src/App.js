@@ -76,9 +76,9 @@ import GiftCardShare from "./pages/GiftCardShare";
 import GiftCardReceive from "./pages/GiftCardReceive";
 import InvestmentGiftReceive from "./pages/InvestmentGiftReceive";
 import PayPage from "./pages/PayPage";
+import SplitPayPage from "./pages/SplitPayPage";
 import Pricing from "./pages/Pricing";
 import Checkout from "./pages/Checkout";
-import DemoBank from "./pages/DemoBank";
 
 // Import routes
 import { paths } from "./utils/routes";
@@ -222,6 +222,8 @@ function App() {
 
         {/* Pay – scan merchant QR: /pay/:qrId?amount= (deeplink to app or download) */}
         <Route path="/pay/:qrId" element={<PayPage />} />
+        {/* Bill split: one friend pays their share (MoMo or card), no Scan account needed */}
+        <Route path="/split/:token" element={<SplitPayPage />} />
 
         {/* Pricing */}
         <Route path="/pricing" element={<Pricing />} />
@@ -229,9 +231,6 @@ function App() {
         {/* Checkout */}
         <Route path="/checkout" element={<Checkout />} />
 
-        {/* Demo bank — simulate NUBAN / MoMo transfers (non-production) */}
-        <Route path={paths.DEMO_BANK} element={<DemoBank />} />
-        <Route path="/test-bank" element={<DemoBank />} />
 
         {/* 404 Fallback */}
         <Route path="*" element={<Page404 />} />
