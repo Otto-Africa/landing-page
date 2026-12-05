@@ -136,8 +136,15 @@ const Payments = () => {
             </tbody>
           </table>
           <p>
-            A public payer can open a shared collect link. Status for that
-            flow uses <code>/api/public/collect/:publicId</code>.
+            A payer without Scan can open a shared collect link
+            (<code>/pay/{"{tag}"}?c=col_…</code>) and pay by mobile money or
+            debit card. The page reads{" "}
+            <code>/api/public/collect/:publicId/summary</code>; its{" "}
+            <code>methods</code> list says which of <code>MOMO</code> and{" "}
+            <code>CARD</code> the collect takes. A card payment opens a secure
+            checkout from our banking partner and lands in your Scan wallet.
+            A payment request sent to one Scan customer has no web methods: it
+            is paid in their app.
           </p>
           <p>
             Scan posts <code>collect.paid</code> to your webhook when the

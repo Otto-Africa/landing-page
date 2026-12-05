@@ -30,6 +30,6 @@ yarn-error.log*
 .vercel
 .env*
 
-# Internal notes stay out of git
+# Internal notes and scripts stay out of git
 *.md
-/setup-env.sh
+setup-env.sh

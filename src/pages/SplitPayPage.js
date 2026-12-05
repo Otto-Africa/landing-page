@@ -8,20 +8,11 @@ import CardPayPanel from "../components/pay/CardPayPanel";
 import MethodPicker from "../components/pay/MethodPicker";
 import PayShell from "../components/pay/PayShell";
 import PaymentResult from "../components/pay/PaymentResult";
+import SplitAvatar from "../components/pay/SplitAvatar";
 import { attemptOpenCustomerApp, getDeviceOS } from "../utils/openCustomerApp";
 import { fetchShare, formatGhs, startSharePayment } from "../utils/billSplitApi";
 
 const ANDROID_PACKAGE = "com.otto.customer";
-
-function initials(name) {
-  const parts = String(name || "")
-    .replace(/[^\p{L}\p{N}\s]/gu, "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (parts.length === 0) return "S";
-  return (parts[0][0] + (parts[1]?.[0] || "")).toUpperCase();
-}
 
 function formatWhen(iso) {
   if (!iso) return "";
@@ -81,9 +72,11 @@ const SplitPayPage = () => {
       setShare(await fetchShare(token));
       setLoadError("");
     } catch (err) {
-      setBadLink(err.status === 404);
+      // 404: no such share; 400/422: the token itself is malformed.
+      const bad = [400, 404, 422].includes(err.status);
+      setBadLink(bad);
       setLoadError(
-        err.status === 404
+        bad
           ? "This link isn't valid. Ask the person who sent it for a new one."
           : "We couldn't load this request. Check your connection and try again.",
       );
@@ -280,9 +273,7 @@ const SplitPayPage = () => {
       {seo}
       {!busy && (
         <section className="pay-request" aria-label="Request">
-          <div className="pay-request-avatar" aria-hidden="true">
-            {initials(owner)}
-          </div>
+          <SplitAvatar avatar={share.owner_avatar} />
           <p className="pay-request-asker">
             <strong>{owner}</strong> asked you to pay
           </p>

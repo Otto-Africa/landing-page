@@ -154,3 +154,98 @@ export async function initiateCardPayment(collectId, idempotencyKey) {
   }
   return json.data ?? json;
 }
+
+async function readJson(res) {
+  try {
+    return await res.json();
+  } catch (_) {
+    return {};
+  }
+}
+
+function apiError(res, json, fallback) {
+  const err = new Error(json.message || fallback);
+  err.status = res.status;
+  err.code = json.code || json.error?.code;
+  return err;
+}
+
+/**
+ * Who a shop QR pays (`/pay/{key}` with no collect id): name, logo, and an
+ * amount when the code has one. A key that is itself a collect id comes back
+ * as { kind: "collect", collect_public_id }.
+ */
+export async function resolveMerchantPayKey(key) {
+  const res = await fetch(
+    `${getApiRoot()}/api/public/pay/resolve/${encodeURIComponent(key)}`,
+  );
+  const json = await readJson(res);
+  if (!res.ok) throw apiError(res, json, "We couldn't find this shop.");
+  return json.data ?? json;
+}
+
+/** Opens a collect for [amountMinor] at the shop. Returns { collect_public_id }. */
+export async function startMerchantCollect(key, amountMinor, idempotencyKey) {
+  const res = await fetch(
+    `${getApiRoot()}/api/public/pay/${encodeURIComponent(key)}/collect`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({ amount_minor: amountMinor }),
+    },
+  );
+  const json = await readJson(res);
+  if (!res.ok) throw apiError(res, json, "We couldn't start this payment.");
+  return json.data ?? json;
+}
+
+/** Who a person's QR (`/u/{ref}`) pays: short name and avatar. */
+export async function resolvePersonPayRef(ref) {
+  const res = await fetch(
+    `${getApiRoot()}/api/public/customer-qr/${encodeURIComponent(ref)}`,
+  );
+  const json = await readJson(res);
+  if (!res.ok) throw apiError(res, json, "This QR code isn't available.");
+  return json.data ?? json;
+}
+
+/** Opens a collect paid into that person's Scan wallet. */
+export async function startPersonCollect(ref, amountMinor, note, idempotencyKey) {
+  const res = await fetch(
+    `${getApiRoot()}/api/public/customer-qr/${encodeURIComponent(ref)}/collect`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({
+        amount_minor: amountMinor,
+        ...(note ? { note } : {}),
+      }),
+    },
+  );
+  const json = await readJson(res);
+  if (!res.ok) throw apiError(res, json, "We couldn't start this payment.");
+  return json.data ?? json;
+}
+
+/** "GHS 1,250.00" from pesewas. */
+export function formatGhsMinor(minor) {
+  if (minor == null || Number.isNaN(Number(minor))) return null;
+  return `GHS ${(Number(minor) / 100).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+/** Pesewas from what the payer typed ("12", "12.5", "1,200.00"); null if invalid. */
+export function parseGhsToMinor(text) {
+  const clean = String(text || "").replace(/[,\s]/g, "");
+  if (!/^\d{1,7}(\.\d{0,2})?$/.test(clean)) return null;
+  const minor = Math.round(Number(clean) * 100);
+  return minor > 0 ? minor : null;
+}

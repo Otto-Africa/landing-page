@@ -227,8 +227,8 @@ const Contact = () => {
                       <div>
                         <div className="font-medium text-gray-900">Email Support</div>
                         <div className="text-gray-600">Response within 24 hours</div>
-                        <a href="mailto:contact@scanafrica.com" className="text-scan-blue hover:text-black font-medium mt-1">
-                          contact@scanafrica.com
+                        <a href="mailto:contact@ottoafrica.com" className="text-scan-blue hover:text-black font-medium mt-1">
+                          contact@ottoafrica.com
                         </a>
                       </div>
                     </div>

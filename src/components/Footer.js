@@ -112,7 +112,7 @@ const Footer = () => {
             <p className="text-gray-600 text-sm mb-4">Download the Scan Mobile App</p>
             <div className="flex flex-col gap-3">
               <a
-                href="https://play.google.com/store/apps/details?id=com.scan.customer"
+                href="https://play.google.com/store/apps/details?id=com.otto.customer"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-black text-white px-4 py-2 rounded-full hover:bg-gray-800 transition-colors duration-200 font-medium text-sm flex items-center justify-center gap-2"

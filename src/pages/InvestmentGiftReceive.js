@@ -80,11 +80,11 @@ const InvestmentGiftReceive = () => {
   }, [token, isChecking]);
 
   const handlePlayStore = () => {
-    window.open("https://play.google.com/store/apps/details?id=com.scan.customer", "_blank");
+    window.open("https://play.google.com/store/apps/details?id=com.otto.customer", "_blank");
   };
 
   const handleAppStore = () => {
-    window.open("https://apps.apple.com/app/scan/id123456789", "_blank");
+    window.open("https://apps.apple.com/app/scan-mobile/id1234567890", "_blank");
   };
 
   const tryOpenApp = () => {

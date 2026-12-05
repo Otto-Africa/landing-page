@@ -1,356 +1,428 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import SEO from "../components/SEO";
-import ScanIcon from "../components/ScanIcon";
-import MomoPayPanel from "../components/MomoPayPanel";
 import GetScanCta from "../components/GetScanCta";
 import PayShell from "../components/pay/PayShell";
 import PaymentResult from "../components/pay/PaymentResult";
+import CollectCheckout from "../components/pay/CollectCheckout";
+import AmountEntry from "../components/pay/AmountEntry";
 import {
   attemptOpenCustomerApp,
   buildPayDeepLink,
   getDeviceOS,
-  getStoreUrlForOS,
-  isMobileDevice,
-  redirectToStoreForDevice,
 } from "../utils/openCustomerApp";
 import {
-  CUSTOMER_ANDROID_APP_URL,
-  CUSTOMER_IOS_APP_URL,
-} from "../utils/customerAppStoreUrls";
-import { fetchCollectSummary } from "../utils/collectDirectDebitApi";
-import "./GiftCardShare.css";
+  fetchCollectSummary,
+  formatGhsMinor,
+  newIdempotencyKey,
+  resolveMerchantPayKey,
+  startMerchantCollect,
+} from "../utils/collectDirectDebitApi";
 
-/**
- * Pay Page.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
- */
-const PayPage = () => {
-  const { qrId } = useParams();
+const ANDROID_PACKAGE = "com.otto.customer";
+
+function formatWhen(iso) {
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/** This page with ?web=1, where Android lands when Scan isn't installed. */
+function webFallbackUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.set("web", "1");
+  return url.toString();
+}
+
+/** Android: opens Scan at this pay link if installed, else Chrome comes back with ?web=1. */
+function androidIntentUrl(deepLink) {
+  const rest = deepLink.replace(/^scanafrica:\/\//, "");
+  return (
+    `intent://${rest}#Intent;scheme=scanafrica;package=${ANDROID_PACKAGE};` +
+    `S.browser_fallback_url=${encodeURIComponent(webFallbackUrl())};end`
+  );
+}
+
+/** "Open in Scan" for people who have the app; the web checkout is for those who don't. */
+function useOpenInApp(deepLink, readyForAndroid) {
+  const os = useMemo(() => getDeviceOS(), []);
   const [searchParams] = useSearchParams();
-  const amount = searchParams.get("amount") || "";
-  const collectId = searchParams.get("c") || "";
+  const tried = useRef(false);
+  const onPhone = os === "ios" || os === "android";
 
-  const [phase, setPhase] = useState(collectId ? "web-pay" : "opening");
-  const cleanupRef = useRef(null);
+  // Android: hand straight to Scan once. Without it, Chrome comes back here
+  // with ?web=1 and the payer pays on the web.
+  useEffect(() => {
+    if (os !== "android" || tried.current || !deepLink || !readyForAndroid) return;
+    if (searchParams.get("web") === "1") return;
+    tried.current = true;
+    window.location.href = androidIntentUrl(deepLink);
+  }, [deepLink, os, readyForAndroid, searchParams]);
 
+  const open = useCallback(() => {
+    if (!deepLink) return;
+    if (os === "android") {
+      window.location.href = androidIntentUrl(deepLink);
+      return;
+    }
+    attemptOpenCustomerApp({ deepLink, onFallback: () => {} });
+  }, [deepLink, os]);
+
+  return { onPhone, open };
+}
+
+const OpenInScan = ({ onPhone, open }) =>
+  onPhone ? (
+    <button type="button" className="pay-btn secondary pay-open-app" onClick={open}>
+      Have Scan? Open in the app
+    </button>
+  ) : null;
+
+/** Pays a collect (col_…): an invoice link, a live amount QR, or one this page just opened. */
+const CollectPay = ({ qrId, collectId }) => {
   const [summary, setSummary] = useState(null);
-  const [summaryError, setSummaryError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [paid, setPaid] = useState(null);
 
-  const deviceOS = useMemo(() => getDeviceOS(), []);
-  const isMobile = isMobileDevice();
-
-  const deepLink = useMemo(
-    () => (qrId ? buildPayDeepLink(qrId, amount, collectId) : ""),
-    [qrId, amount, collectId],
-  );
-
-  const storeUrl = getStoreUrlForOS(deviceOS);
-
-  const amountMinor =
-    summary?.post_discount_amount_minor ?? summary?.amount_minor;
-  const amountDisplay = amountMinor
-    ? `GHS ${(Number(amountMinor) / 100).toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-      })}`
-    : amount
-      ? `GHS ${Number(amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}`
-      : null;
-
-  useEffect(() => {
-    if (!collectId) return undefined;
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await fetchCollectSummary(collectId);
-        if (!cancelled) {
-          setSummary(data);
-          if (data.status && data.status !== "awaiting_payment") {
-            setSummaryError(
-              "This payment has already been completed or closed.",
-            );
-          }
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setSummaryError(
-            err instanceof Error
-              ? err.message
-              : "Could not load payment details",
-          );
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(async () => {
+    setLoadError("");
+    try {
+      setSummary(await fetchCollectSummary(collectId));
+    } catch (err) {
+      setLoadError(
+        err instanceof Error && /not found/i.test(err.message)
+          ? "This payment link isn't valid. Ask for a new one."
+          : "We couldn't load this payment. Check your connection and try again.",
+      );
+    }
   }, [collectId]);
 
   useEffect(() => {
-    if (collectId) return undefined;
-    if (!isMobile || !qrId || !deepLink) {
-      setPhase("desktop");
-      return undefined;
-    }
+    load();
+  }, [load]);
 
-    cleanupRef.current = attemptOpenCustomerApp({
-      deepLink,
-      onAppOpened: () => setPhase("opening"),
-      onFallback: () => {
-        setPhase("store");
-        window.setTimeout(() => redirectToStoreForDevice(), 1200);
-      },
-    });
+  const open = summary?.status === "awaiting_payment" && !summary?.approval_required;
+  const deepLink = useMemo(
+    () => buildPayDeepLink(qrId || collectId, "", collectId),
+    [collectId, qrId],
+  );
+  const app = useOpenInApp(deepLink, Boolean(open));
 
-    return () => cleanupRef.current?.();
-  }, [collectId, deepLink, isMobile, qrId]);
+  const payee = summary?.merchant_name || "the shop";
+  const amount = formatGhsMinor(
+    summary?.post_discount_amount_minor ?? summary?.amount_minor,
+  );
+  const extraRows = summary?.invoice_number ? [["Invoice", summary.invoice_number]] : [];
+  const seo = (
+    <SEO
+      title={`Pay ${summary?.merchant_name || ""} – Scan Africa`.replace("Pay  –", "Pay –")}
+      description="Pay with mobile money or a debit card. No Scan account needed."
+      keywords="pay, Scan, mobile money, card, Ghana"
+      url={`https://ottoafrica.com/pay/${qrId || ""}?c=${collectId}`}
+      noindex
+    />
+  );
 
-  const retryOpenApp = () => {
-    if (!deepLink) return;
-    cleanupRef.current?.();
-    setPhase("opening");
-    cleanupRef.current = attemptOpenCustomerApp({
-      deepLink,
-      onAppOpened: () => setPhase("opening"),
-      onFallback: () => {
-        setPhase("store");
-        window.setTimeout(() => redirectToStoreForDevice(), 1200);
-      },
-    });
-  };
-
-  const merchantName = summary?.merchant_name || "Merchant";
-
-  if (collectId && phase === "web-pay") {
-    const seo = (
-      <SEO
-        title={`Pay ${merchantName} – Scan Africa`}
-        description="Pay with mobile money on Scan."
-        keywords="pay, Scan, mobile money, Ghana"
-        url={`https://ottoafrica.com/pay/${qrId || ""}?c=${collectId}`}
-      />
-    );
-
-    if (paid) {
-      return (
-        <PayShell>
-          {seo}
-          <PaymentResult
-            tone="success"
-            headline="Payment sent"
-            detail={
-              <>
-                You paid <strong>{merchantName}</strong>
-                {amountDisplay ? ` ${amountDisplay}` : ""}. They've been told.
-              </>
-            }
-            rows={[
-              ["Amount", amountDisplay],
-              ["To", merchantName],
-              ["Paid with", paid.label],
-              ["Date", new Date(paid.at).toLocaleString("en-GB", {
-                day: "numeric",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              })],
-            ].filter(([, v]) => v)}
-          />
-          <GetScanCta />
-        </PayShell>
-      );
-    }
-
+  if (loadError) {
     return (
       <PayShell>
         {seo}
-        {!busy && (
-          <section className="pay-request" aria-label="Payment">
-            <p className="pay-request-asker">
-              Pay <strong>{merchantName}</strong>
-            </p>
-            {amountDisplay && <p className="pay-request-amount">{amountDisplay}</p>}
-          </section>
-        )}
-        {summaryError && (
-          <p className="pay-error" role="alert">
-            {summaryError}
-          </p>
-        )}
-        {!summaryError && !summary && (
-          <div className="pay-loading" role="status" aria-label="Loading">
-            <span className="pay-spinner" />
-          </div>
-        )}
-        {!summaryError && summary && (
-          <MomoPayPanel
-            collectId={collectId}
-            payeeName={merchantName}
-            amountDisplay={amountDisplay}
-            onPaid={(how) => setPaid({ ...how, at: new Date().toISOString() })}
-            onBusyChange={setBusy}
-          />
-        )}
-        {deepLink && isMobile && !busy && (
-          <button
-            type="button"
-            className="pay-btn ghost"
-            onClick={retryOpenApp}
-          >
-            Have Scan? Open in the app
+        <PaymentResult tone="failed" headline="Payment not available" detail={loadError}>
+          <button type="button" className="pay-btn secondary" onClick={load}>
+            Try again
           </button>
-        )}
+        </PaymentResult>
       </PayShell>
     );
   }
 
-  if (phase === "opening" && isMobile && qrId) {
+  if (!summary) {
     return (
-      <div className="gift-card-share-container">
-        <div className="gift-card-share-content">
-          <div className="gift-card-celebrate">💳</div>
-          <div className="loading-spinner" />
-          <h2>Opening Scan…</h2>
-          <p>
-            {amountDisplay
-              ? `Taking you to pay ${amountDisplay}`
-              : "Taking you to the app to complete your payment"}
-          </p>
+      <PayShell>
+        {seo}
+        <div className="pay-loading" role="status" aria-label="Loading">
+          <span className="pay-spinner" />
         </div>
-      </div>
+      </PayShell>
     );
   }
 
-  if (phase === "store" && isMobile) {
+  if (paid) {
     return (
-      <>
-        <SEO
-          title="Pay with Scan – Scan Africa"
-          description="Download Scan to complete your payment."
-          keywords="pay, Scan, payment, Ghana"
-          url={`https://ottoafrica.com/pay/${qrId || ""}${amount ? `?amount=${amount}` : ""}`}
+      <PayShell>
+        {seo}
+        <PaymentResult
+          tone="success"
+          headline="Payment sent"
+          detail={
+            <>
+              You paid <strong>{payee}</strong> {amount}. They've been told.
+            </>
+          }
+          rows={[
+            ["Amount", amount],
+            ["To", payee],
+            ...extraRows,
+            ["Paid with", paid.label],
+            ["Date", formatWhen(paid.at)],
+          ].filter(([, v]) => v)}
         />
-        <div className="gift-card-share-container">
-          <div className="gift-card-share-content">
-            <img
-              src="/img/logos/Favicon - Black@4x-8.png"
-              alt="Scan"
-              className="gift-card-share-logo"
-            />
-            <h1>Get Scan to pay</h1>
-            {amountDisplay && (
-              <p className="gift-card-sender">Amount: {amountDisplay}</p>
-            )}
-            <p className="subhead">
-              Scan isn&apos;t installed on this device. We&apos;re sending you
-              to the {deviceOS === "ios" ? "App Store" : "Google Play"} to
-              download it — then open this link again to pay.
-            </p>
-            <div className="download-section">
-              <div className="download-primary">
-                <a
-                  href={storeUrl || CUSTOMER_IOS_APP_URL}
-                  className="download-btn-primary"
-                >
-                  {deviceOS === "ios"
-                    ? "Continue to App Store"
-                    : "Continue to Google Play"}
-                </a>
-              </div>
-              <button
-                type="button"
-                className="gift-card-try-app-btn"
-                onClick={retryOpenApp}
-              >
-                Already installed? Open Scan
-              </button>
-            </div>
-          </div>
-        </div>
-      </>
+        <GetScanCta />
+      </PayShell>
+    );
+  }
+
+  // Only an open request sends the payer to the app; a closed one says so below.
+  if (summary.approval_required && summary.status === "awaiting_payment") {
+    return (
+      <PayShell>
+        {seo}
+        <PaymentResult
+          tone="pending"
+          headline="Pay this in the Scan app"
+          detail={
+            <>
+              {payee} sent this request to a Scan account. Open it from your
+              payment requests in Scan to pay {amount}.
+            </>
+          }
+        >
+          <OpenInScan {...app} />
+        </PaymentResult>
+        <GetScanCta title="Don't have Scan?" />
+      </PayShell>
+    );
+  }
+
+  if (summary.status === "paid") {
+    return (
+      <PayShell>
+        {seo}
+        <PaymentResult
+          tone="success"
+          headline="Already paid"
+          detail={<>This payment to {payee} is already paid. You don't need to pay again.</>}
+          rows={[["Amount", amount], ["To", payee], ...extraRows].filter(([, v]) => v)}
+        />
+        <GetScanCta />
+      </PayShell>
+    );
+  }
+
+  if (!open || !summary.methods?.length) {
+    return (
+      <PayShell>
+        {seo}
+        <PaymentResult
+          tone="pending"
+          headline="Nothing to pay"
+          detail={<>This payment to {payee} was closed or has expired. Ask them for a new link.</>}
+        />
+        <GetScanCta />
+      </PayShell>
     );
   }
 
   return (
-    <>
-      <SEO
-        title="Pay with Scan – Scan Africa"
-        description="Complete your payment in the Scan app. Download Scan to pay with gift cards, mobile money, and more."
-        keywords="pay, Scan, payment, scan to pay"
-        url={`https://ottoafrica.com/pay/${qrId || ""}${amount ? `?amount=${amount}` : ""}`}
+    <PayShell>
+      {seo}
+      {!busy && (
+        <section className="pay-request" aria-label="Payment">
+          <p className="pay-request-asker">
+            Pay <strong>{payee}</strong>
+          </p>
+          {amount && <p className="pay-request-amount">{amount}</p>}
+          {summary.invoice_number && (
+            <p className="pay-request-for">Invoice {summary.invoice_number}</p>
+          )}
+          {summary.customer_note && (
+            <p className="pay-request-note">“{summary.customer_note}”</p>
+          )}
+        </section>
+      )}
+      <CollectCheckout
+        collectId={collectId}
+        payeeName={payee}
+        amountDisplay={amount}
+        methods={summary.methods}
+        extraRows={extraRows}
+        fineprint={`No Scan account needed. The money goes straight to ${payee}.`}
+        onPaid={(how) => setPaid({ ...how, at: new Date().toISOString() })}
+        onBusyChange={setBusy}
       />
-      <div className="gift-card-share-container">
-        <div className="gift-card-share-content">
-          <img
-            src="/img/logos/Favicon - Black@4x-8.png"
-            alt="Scan"
-            className="gift-card-share-logo"
-          />
-          <h1>Pay with Scan</h1>
-          <p className="gift-card-sender">
-            {amountDisplay
-              ? `Amount: ${amountDisplay}`
-              : "Scan to pay this merchant"}
-          </p>
-          <p className="subhead">
-            Open the Scan app on your phone to choose your payment method and
-            complete the payment.
-          </p>
-
-          <div className="benefits benefits-with-icons">
-            <div className="benefit-item">
-              <span className="benefit-icon" aria-hidden>
-                <ScanIcon name="credit-card-outline" size={20} />
-              </span>
-              <span>
-                <strong>Gift cards, mobile money & more</strong> – Choose how
-                you pay
-              </span>
-            </div>
-            <div className="benefit-item">
-              <span className="benefit-icon" aria-hidden>
-                <ScanIcon name="smartphone-outline" size={20} />
-              </span>
-              <span>
-                <strong>Quick & secure</strong> – Pay in a few taps
-              </span>
-            </div>
-            <div className="benefit-item">
-              <span className="benefit-icon" aria-hidden>
-                <ScanIcon name="shield-outline" size={20} />
-              </span>
-              <span>
-                <strong>Safe</strong> – Your details stay protected
-              </span>
-            </div>
-          </div>
-
-          <div className="download-section">
-            <div className="download-primary">
-              <a
-                href={CUSTOMER_IOS_APP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="download-btn-secondary"
-              >
-                Download for iOS
-              </a>
-              <a
-                href={CUSTOMER_ANDROID_APP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="download-btn-secondary"
-              >
-                Download for Android
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+      {!busy && <OpenInScan {...app} />}
+    </PayShell>
   );
+};
+
+/** A shop's counter QR (/pay/{tag}): who is paid, how much, then the checkout. */
+const ShopQrPay = ({ qrId, amountParam, onCollect }) => {
+  const [shop, setShop] = useState(null);
+  const [loadError, setLoadError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [startError, setStartError] = useState("");
+  const keyRef = useRef(newIdempotencyKey());
+
+  const load = useCallback(async () => {
+    setLoadError("");
+    try {
+      const data = await resolveMerchantPayKey(qrId);
+      if (data.kind === "collect") {
+        onCollect(data.collect_public_id);
+        return;
+      }
+      setShop(data);
+    } catch (err) {
+      setLoadError(
+        err.status === 404 || err.status === 422
+          ? "This QR code isn't available. Ask the shop for a new one."
+          : "We couldn't load this shop. Check your connection and try again.",
+      );
+    }
+  }, [onCollect, qrId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const deepLink = useMemo(() => buildPayDeepLink(qrId, amountParam, ""), [amountParam, qrId]);
+  const app = useOpenInApp(deepLink, Boolean(shop?.can_pay));
+
+  const start = async (amountMinor) => {
+    setSubmitting(true);
+    setStartError("");
+    try {
+      const created = await startMerchantCollect(qrId, amountMinor, keyRef.current);
+      onCollect(created.collect_public_id, (amountMinor / 100).toFixed(2));
+    } catch (err) {
+      keyRef.current = newIdempotencyKey();
+      setStartError(err.message);
+      setSubmitting(false);
+    }
+  };
+
+  const seo = (
+    <SEO
+      title={`Pay ${shop?.merchant_name || "with Scan"} – Scan Africa`}
+      description="Pay this shop with mobile money or a debit card. No Scan account needed."
+      keywords="pay, Scan, QR, mobile money, card, Ghana"
+      url={`https://ottoafrica.com/pay/${qrId || ""}`}
+      noindex
+    />
+  );
+
+  if (loadError) {
+    return (
+      <PayShell>
+        {seo}
+        <PaymentResult tone="failed" headline="Shop not available" detail={loadError}>
+          <button type="button" className="pay-btn secondary" onClick={load}>
+            Try again
+          </button>
+        </PaymentResult>
+      </PayShell>
+    );
+  }
+
+  if (!shop) {
+    return (
+      <PayShell>
+        {seo}
+        <div className="pay-loading" role="status" aria-label="Loading">
+          <span className="pay-spinner" />
+        </div>
+      </PayShell>
+    );
+  }
+
+  const header = (
+    <section className="pay-request" aria-label="Shop">
+      {shop.logo_url && <img className="pay-request-logo" src={shop.logo_url} alt="" />}
+      <p className="pay-request-asker">
+        Pay <strong>{shop.merchant_name}</strong>
+      </p>
+      {shop.amount_minor && <p className="pay-request-amount">{formatGhsMinor(shop.amount_minor)}</p>}
+    </section>
+  );
+
+  if (!shop.can_pay) {
+    return (
+      <PayShell>
+        {seo}
+        {header}
+        <PaymentResult
+          tone="pending"
+          headline="Can't pay this shop here yet"
+          detail={`${shop.merchant_name} can't take payments on the web right now. Pay them another way, or ask them for help.`}
+        />
+      </PayShell>
+    );
+  }
+
+  return (
+    <PayShell>
+      {seo}
+      {header}
+      {shop.amount_minor ? (
+        <div className="pay-step">
+          {startError && (
+            <p className="pay-error" role="alert">
+              {startError}
+            </p>
+          )}
+          <button
+            type="button"
+            className="pay-btn primary"
+            disabled={submitting}
+            onClick={() => start(shop.amount_minor)}
+          >
+            {submitting ? "One moment…" : `Continue with ${formatGhsMinor(shop.amount_minor)}`}
+          </button>
+        </div>
+      ) : (
+        <AmountEntry
+          maxMinor={shop.max_amount_minor}
+          submitting={submitting}
+          error={startError}
+          onSubmit={(minor) => start(minor)}
+        />
+      )}
+      <OpenInScan {...app} />
+    </PayShell>
+  );
+};
+
+/**
+ * Pay page: ottoafrica.com/pay/{tag}[?c=col_…].
+ *
+ * With a collect id it pays that collect (an invoice, a payment link, a live
+ * amount QR). Without one it is a shop's counter QR: the payer types the
+ * amount and this opens a collect for it. Either way the payer picks mobile
+ * money or debit card; no Scan account is needed.
+ */
+const PayPage = () => {
+  const { qrId = "" } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const collectId = searchParams.get("c") || searchParams.get("intent") || "";
+  const amountParam = searchParams.get("amount") || "";
+
+  const onCollect = useCallback(
+    (id, amount) => {
+      const next = new URLSearchParams(searchParams);
+      next.set("c", id);
+      if (amount) next.set("amount", amount);
+      // Back from the card page or a reload returns to this payment.
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  if (collectId) return <CollectPay key={collectId} qrId={qrId} collectId={collectId} />;
+  return <ShopQrPay qrId={qrId} amountParam={amountParam} onCollect={onCollect} />;
 };
 
 export default PayPage;

@@ -160,7 +160,7 @@ const PersonalSolutions = () => {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <a
-                href="https://play.google.com/store/apps/details?id=com.scan.customer"
+                href="https://play.google.com/store/apps/details?id=com.otto.customer"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-black text-white px-6 py-3 rounded-full hover:bg-white hover:text-black transition-colors duration-200 font-medium text-sm flex items-center justify-center gap-2"

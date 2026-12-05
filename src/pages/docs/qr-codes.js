@@ -175,6 +175,12 @@ data = response.json()
           them and enter the payment amount manually.
         </p>
 
+        <p>
+          People without Scan can scan the same code with their phone camera. It opens{" "}
+          <code>ottoafrica.com/pay/{"{tag}"}</code>: they type the amount and pay by mobile money or
+          debit card. You get <code>collect.paid</code> as for any other payment.
+        </p>
+
         <h3>Get Static QR Code</h3>
 
         <div className="api-endpoint">
