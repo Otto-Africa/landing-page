@@ -36,6 +36,13 @@ const TASKS = [
     ],
   },
   {
+    group: "Serve many businesses",
+    items: [
+      { to: "/docs/channel-api#guide-provision", title: "Sign up businesses", text: "Add a business to Scan from your platform." },
+      { to: "/docs/channel-api#guide-operate", title: "Act for a business", text: "List your businesses and read their locations." },
+    ],
+  },
+  {
     group: "Sign in and security",
     items: [
       { to: "/docs/authentication", title: "Sign in a user", text: "Get a session with a phone number and a code." },
@@ -87,13 +94,22 @@ const DocsIndex = () => {
           <Steps>
             <Step title="Get an API key">
               <p>
-                Sign in as your business user with {c("POST /api/auth/merchant/login")}. Then send that session to{" "}
-                {c("POST /api/merchant/api-keys")}. The <Link to="/docs/getting-started">Quickstart</Link> shows each call.
+                <strong>A business:</strong> sign in as your business user with {c("POST /api/auth/merchant/login")}. Then send that session
+                to {c("POST /api/merchant/api-keys")}.
+              </p>
+              <p>
+                <strong>A channel partner</strong> (a platform that serves many businesses): ask Scan support for a channel key. Send your
+                server IP ranges and the scopes that you need.
+              </p>
+              <p>
+                The <Link to="/docs/getting-started#path">Quickstart</Link> shows each path.
               </p>
             </Step>
             <Step title="Make a call">
               <p>
-                Send the key in the {c("Authorization")} header. The <Link to="/docs/getting-started#guide">Quickstart</Link> has a first call to copy.
+                Send the key in the {c("Authorization")} header. The Quickstart has a first call to copy for a{" "}
+                <Link to="/docs/getting-started#guide">business</Link> and for a{" "}
+                <Link to="/docs/getting-started#guide-channel">channel</Link>.
               </p>
             </Step>
             <Step title="Test the flow">
