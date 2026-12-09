@@ -96,7 +96,7 @@ const Authentication = () => {
               </p>
             </Step>
             <Step title="Rotate after a leak">
-              <p>Create a replacement key, deploy it, then delete or revoke the old key in the Merchant Portal.</p>
+              <p>Make a new key and put it on your server. There is no call to remove a key, so ask Scan support to remove the old key.</p>
             </Step>
           </Steps>
           <Note tone="warning">
@@ -195,6 +195,7 @@ const Authentication = () => {
             states={[{ code: "201", tone: "ok", detail: "Scan made the key and sent a security notice." }]}
           />
           <EndpointRef
+            id="ref-list-keys"
             method="GET"
             path="/api/merchant/api-keys"
             summary="Lists the keys of the signed-in business user."

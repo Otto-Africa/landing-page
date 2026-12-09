@@ -64,7 +64,7 @@ const InvestmentCertificates = () => {
           </p>
           <p>
             Keys created for a Merchant business do not have the {c("investment_certificates")} ability. Keys created for an
-            Investment provider business have full access. In the merchant portal, Settings, API Keys shows the type of each key.
+            Investment provider business have full access. To see the abilities of each key, call <Link to="/docs/authentication#ref-list-keys">{c("GET /api/merchant/api-keys")}</Link>.
           </p>
 
           <Part id="guide-offer" label="Guide" title="Offer a certificate">

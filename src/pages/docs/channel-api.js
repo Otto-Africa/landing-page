@@ -162,7 +162,7 @@ const ChannelApi = () => {
           <h3 id="guide-owner">Owner verification</h3>
           <p>
             Provisioning does not verify the owner or activate the business. The merchant user owns the account through the normal sign-in,
-            OTP, and KYB flows in the Merchant Portal. Your integration should hand off to those flows; see{" "}
+            OTP, and KYB flows in the Scan Business app. Your integration should hand off to those flows; see{" "}
             <Link to="/docs/authentication#guide-business">business sign-in</Link>.
           </p>
 

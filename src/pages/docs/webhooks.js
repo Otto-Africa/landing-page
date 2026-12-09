@@ -99,7 +99,7 @@ const Webhooks = () => {
           <Steps>
             <Step title="Set your endpoint" call={{ method: "PUT", path: `${WH}/primary`, href: "#ref-primary" }}>
               <p>
-                Send an HTTPS URL. You can also set it in the Scan Business app under Profile, then Webhooks.
+                Send an HTTPS URL. You can also set it in the Scan Business app. Open Settings, then Tax and integrations, then Webhook URL.
               </p>
               <p>With no {c("events")}, Scan sends every event.</p>
             </Step>

@@ -61,12 +61,12 @@ const GettingStarted = () => {
           <PageIntro
             eyebrow="Get started"
             title="Quickstart"
-            lead="Make an API key and send your first request. This takes about five minutes."
+            lead="Sign in as your business user, make an API key, and send your first request. This takes about five minutes."
           />
 
           <Facts
             items={[
-              { label: "You need", value: "A Scan Business account." },
+              { label: "You need", value: "The email or phone number and password of a Scan business user." },
               { label: "Host", value: c(HOST) },
               { label: "Test key", value: <>Starts with {c("sk_test_")}.</> },
               { label: "Live key", value: <>Starts with {c("sk_live_")}.</> },
@@ -82,8 +82,14 @@ const GettingStarted = () => {
             </p>
           </Note>
           <Steps>
+            <Step title="Sign in as your business user" call={{ method: "POST", path: "/api/auth/merchant/login", href: "/docs/authentication#ref-login" }}>
+              <p>
+                Send the email or phone number and the password. When Scan asks for a code, send it to{" "}
+                <Link to="/docs/authentication#ref-otp">{c("POST /api/auth/merchant/otp/verify")}</Link>. Keep {c("accessToken")} from the response.
+              </p>
+            </Step>
             <Step title="Make a test key" call={{ method: "POST", path: "/api/merchant/api-keys", href: "#ref-create-key" }}>
-              <p>Sign in to Scan Business and make an API key. Set the environment to {c("test")}.</p>
+              <p>Send {c("accessToken")} as the Bearer token. Set {c("environment")} to {c("test")}.</p>
               <p>
                 The response has the full key in {c("plain_text_token")}. Copy it now.
               </p>
@@ -121,17 +127,17 @@ const GettingStarted = () => {
           <ul>
             <li><Link to="/docs/transfers">Send money</Link></li>
             <li><Link to="/docs/payments">Collect a payment</Link></li>
-            <li><Link to="/docs/testing">Test without real money</Link></li>
+            <li><Link to="/docs/testing">Test with small amounts</Link></li>
           </ul>
 
           <Part id="reference" label="Reference" title="Calls">
-            Make keys while you are signed in to Scan Business.
+            Send the {c("accessToken")} of a business sign-in to make a key.
           </Part>
           <EndpointRef
             id="ref-create-key"
             method="POST"
             path="/api/merchant/api-keys"
-            summary="Makes an API key for the signed-in business user."
+            summary="Makes an API key for the signed-in business user. The key gets the access of that user."
             body={[
               { name: "name", type: "string", required: true, description: "A name to find the key later. 1 to 255 characters." },
               { name: "environment", type: "string", description: <>{c("test")} (default) or {c("live")}.</> },

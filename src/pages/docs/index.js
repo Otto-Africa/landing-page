@@ -87,17 +87,18 @@ const DocsIndex = () => {
           <Steps>
             <Step title="Get an API key">
               <p>
-                Make an API key in Scan Business. Use small amounts while you build, because a test key also moves real money.
+                Sign in as your business user with {c("POST /api/auth/merchant/login")}. Then send that session to{" "}
+                {c("POST /api/merchant/api-keys")}. The <Link to="/docs/getting-started">Quickstart</Link> shows each call.
               </p>
             </Step>
             <Step title="Make a call">
               <p>
-                Follow the <Link to="/docs/getting-started">Quickstart</Link> to send your first request.
+                Send the key in the {c("Authorization")} header. The <Link to="/docs/getting-started#guide">Quickstart</Link> has a first call to copy.
               </p>
             </Step>
             <Step title="Test the flow">
               <p>
-                Use the <Link to="/docs/testing">Testing</Link> page to pay and collect without real money.
+                A test key also moves real money. Use small amounts, and follow the checks on the <Link to="/docs/testing">Testing</Link> page.
               </p>
             </Step>
           </Steps>
