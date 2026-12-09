@@ -1,367 +1,151 @@
-import React, { useState } from 'react';
-import DocsLayout from '../../layout/DocsLayout';
-import SEO from '../../components/SEO';
-import CodeBlock from '../../components/CodeBlock';
-import DocsOpener from '../../components/DocsOpener';
-import './docs.css';
+import React from "react";
+import { Link } from "react-router-dom";
+import DocsLayout from "../../layout/DocsLayout";
+import SEO from "../../components/SEO";
+import EndpointRef from "../../components/EndpointRef";
+import DocsOpener from "../../components/DocsOpener";
+import "./docs.css";
 
 /**
- * Q R Codes.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Merchant static QR, customer code, and public collect.
  */
 const QRCodes = () => {
-  const [activeTab, setActiveTab] = useState('curl');
-
-
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
     { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#generate", label: "Generate QR Code" },
-    { href: "#static", label: "Static QR Codes" },
-    { href: "#scan", label: "Process QR Scan" },
-    { href: "#best-practices", label: "Best Practices" },
+    { href: "#merchant", label: "Merchant till code" },
+    { href: "#customer", label: "Customer code" },
+    { href: "#public", label: "Public pay" },
   ];
 
   return (
     <>
       <SEO
         title="QR Codes API - Scan Africa API Documentation"
-        description="Learn how to generate, manage, and scan QR codes for payments using Scan Africa API. Complete QR code integration guide."
-        keywords="QR code API, payment QR codes, QR code generation, QR code scanning, Scan QR codes"
+        description="Read and regenerate a merchant static QR, resolve a customer code, and collect on a public QR."
+        keywords="QR code API, payment QR codes, static QR, Scan QR codes"
         url="https://ottoafrica.com/docs/qr-codes"
       />
       <DocsLayout
         currentPage="/docs/qr-codes"
-      
-      onThisPageItems={onThisPageItems}
-      nutshell="Generate QR codes for payments and manage static QR codes so customers can pay instantly in the Scan app."
-    >
-      <div className="docs-content">
-        <h1 id="overview">QR Codes API</h1>
+        onThisPageItems={onThisPageItems}
+        nutshell="The live QR API is a merchant static till code, a customer personal code, and a public collect on that code."
+      >
+        <div className="docs-content">
+          <h1 id="overview">QR codes</h1>
 
-        <DocsOpener
-          lead="A QR code is a scan target that starts a collect. Dynamic codes carry one amount. Static codes stay at a till and accept an amount at scan."
-          when="Use QR when a customer pays in the Scan app at a counter or on a printed code. Use Payments collect when you invoice by API without a scan."
-          why="The code is the customer-facing handle. Scan still records the collect. You get status from GET and from webhooks, not from the image alone."
-          how="Authenticate. POST /api/merchant/qr/generate for a dynamic code, or create a static QR. Show the image. When the customer scans, listen for collect.paid or poll status."
-        />
+          <DocsOpener
+            lead="A QR code is a scan target. The merchant code sits at the till. The customer code is that person’s Scan identity."
+            when="Use the merchant static code for a counter. Use the customer code when someone pays a person. Use Payments collect when you invoice by API without a scan."
+            why="The code is the handle. The payment itself is a collect or a money-flow send."
+            how="GET the static merchant code, or POST regenerate. Customers read GET /api/customer/qr/me. A public payer POSTs /api/public/customer-qr/:ref/collect."
+          />
 
-        <h2 id="generate">Generate QR Code</h2>
+          <h2 id="merchant">Merchant till code</h2>
+          <table className="docs-table mb-6">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/merchant/merchantqrcode/static</code></td>
+                <td>Read the business static QR</td>
+              </tr>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/merchant/merchantqrcode/static/regenerate</code></td>
+                <td>Replace that code</td>
+              </tr>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/merchant/merchantqrcode/verify/:id</code></td>
+                <td>Check a merchant QR id</td>
+              </tr>
+            </tbody>
+          </table>
+          <EndpointRef
+            method="POST"
+            path="/api/merchant/merchantqrcode/static/regenerate"
+            summary="Replaces the business static QR. No body."
+            response={`{ "message": "success", "data": { "qrId": "qr_1042" } }`}
+            states={[
+              { code: "200", tone: "ok", detail: "qrId is the new code." },
+              { code: "404", tone: "error", detail: "No static QR configured." },
+            ]}
+          />
 
-        <h3>Dynamic QR Code</h3>
+          <h2 id="customer">Customer code</h2>
+          <table className="docs-table mb-6">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/customer/qr/me</code></td>
+                <td>Read the signed-in customer’s QR</td>
+              </tr>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/customer/qr/me/reset</code></td>
+                <td>Replace that QR</td>
+              </tr>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/customer/qr/resolve</code></td>
+                <td>Resolve a scanned code</td>
+              </tr>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/customer/payments/qr/scan/:qrId</code></td>
+                <td>Read a scanned payment QR</td>
+              </tr>
+            </tbody>
+          </table>
 
-        <p>
-          Dynamic QR codes are generated for specific transactions with a set amount and expiration time.
-        </p>
-
-        <div className="api-endpoint">
-          <span className="method post">POST</span>
-          <strong>/api/merchant/qr/generate</strong>
-          <br />
-          <span className="description">Generate a dynamic QR code for payment</span>
+          <h2 id="public">Public pay</h2>
+          <p>
+            A shared customer QR is public. Paying it creates a collect. The
+            page at <code>GET /pay/:qrId</code> is the hosted scan target.
+          </p>
+          <table className="docs-table mb-6">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/public/customer-qr/:ref</code></td>
+                <td>Read a public customer QR</td>
+              </tr>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/public/customer-qr/:ref/collect</code></td>
+                <td>Start a collect on that QR</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Invoice collect, not QR, is on <Link to="/docs/payments">payments</Link>.
+            Scan-to-Scan after a resolve is on <Link to="/docs/transfers">transfers</Link>.
+          </p>
         </div>
-
-        <div className="code-tabs">
-          <div className="tab-buttons">
-            <button
-              className={`tab-button ${activeTab === "curl" ? "active" : ""}`}
-              onClick={() => setActiveTab("curl")}
-            >
-              cURL
-            </button>
-            <button
-              className={`tab-button ${activeTab === "javascript" ? "active" : ""}`}
-              onClick={() => setActiveTab("javascript")}
-            >
-              JavaScript
-            </button>
-            <button
-              className={`tab-button ${activeTab === "python" ? "active" : ""}`}
-              onClick={() => setActiveTab("python")}
-            >
-              Python
-            </button>
-          </div>
-          <div className="tab-content">
-            {activeTab === "curl" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="bash"
-                  code={`curl -X POST "https://api.ottoafrica.com/api/merchant/qr/generate" \\
-  -H "Authorization: Bearer your_api_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "type": "dynamic",
-    "amount": 25.00,
-    "expires_in": 3600,
-    "description": "Table payment"
-  }'`}
-                />
-              </div>
-            )}
-            {activeTab === "javascript" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="javascript"
-                  code={`const response = await fetch('https://api.ottoafrica.com/api/merchant/qr/generate', {
-  method: 'POST',
-  headers: {
-    'Authorization': 'Bearer your_api_key',
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    type: 'dynamic',
-    amount: 25.00,
-    expires_in: 3600,
-    description: 'Table payment'
-  })
-});
-
-const data = await response.json();
-// data.qr_code_url contains the QR code image URL
-// data.qr_data contains the QR code data string`}
-                />
-              </div>
-            )}
-            {activeTab === "python" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="python"
-                  code={`import requests
-
-response = requests.post(
-    'https://api.ottoafrica.com/api/merchant/qr/generate',
-    headers={
-        'Authorization': 'Bearer your_api_key',
-        'Content-Type': 'application/json'
-    },
-    json={
-        'type': 'dynamic',
-        'amount': 25.00,
-        'expires_in': 3600,
-        'description': 'Table payment'
-    }
-)
-
-data = response.json()
-# data['qr_code_url'] contains the QR code image URL
-# data['qr_data'] contains the QR code data string`}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        <h3>Response</h3>
-
-        <CodeBlock
-          language="json"
-          code={`{
-  "status": "success",
-  "data": {
-    "qr_code_id": "qr_abc123",
-    "qr_code_url": "https://api.ottoafrica.com/qr/qr_abc123.png",
-    "qr_data": "SCAN:DYNAMIC:ABC123",
-    "amount": 25.00,
-    "expires_at": "2024-01-15T11:30:00Z"
-  }
-}`}
-        />
-
-        <h2 id="static">Static QR Codes</h2>
-
-        <p>
-          Static QR codes are permanent codes for your business that don't expire. Customers can scan
-          them and enter the payment amount manually.
-        </p>
-
-        <h3>Get Static QR Code</h3>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/api/merchant/qr/static</strong>
-          <br />
-          <span className="description">Retrieve your business static QR code</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/api/merchant/qr/static" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <h3>Create Static QR Code</h3>
-
-        <div className="api-endpoint">
-          <span className="method post">POST</span>
-          <strong>/api/merchant/qr/static</strong>
-          <br />
-          <span className="description">Create or regenerate your static QR code</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X POST "https://api.ottoafrica.com/api/merchant/qr/static" \\
-  -H "Authorization: Bearer your_api_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "description": "Main store QR code"
-  }'`}
-        />
-
-        <h2 id="scan">Process QR Scan</h2>
-
-        <p>
-          When a customer scans a QR code, process the scan to complete the payment.
-        </p>
-
-        <div className="api-endpoint">
-          <span className="method post">POST</span>
-          <strong>/api/merchant/qr/scan</strong>
-          <br />
-          <span className="description">Process a QR code scan for payment</span>
-        </div>
-
-        <div className="code-tabs">
-          <div className="tab-buttons">
-            <button
-              className={`tab-button ${activeTab === "curl" ? "active" : ""}`}
-              onClick={() => setActiveTab("curl")}
-            >
-              cURL
-            </button>
-            <button
-              className={`tab-button ${activeTab === "javascript" ? "active" : ""}`}
-              onClick={() => setActiveTab("javascript")}
-            >
-              JavaScript
-            </button>
-            <button
-              className={`tab-button ${activeTab === "python" ? "active" : ""}`}
-              onClick={() => setActiveTab("python")}
-            >
-              Python
-            </button>
-          </div>
-          <div className="tab-content">
-            {activeTab === "curl" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="bash"
-                  code={`curl -X POST "https://api.ottoafrica.com/api/merchant/qr/scan" \\
-  -H "Authorization: Bearer your_api_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "qr_data": "SCAN:DYNAMIC:ABC123",
-    "amount": 25.00,
-    "customer_id": "CUST-456"
-  }'`}
-                />
-              </div>
-            )}
-            {activeTab === "javascript" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="javascript"
-                  code={`const response = await fetch('https://api.ottoafrica.com/api/merchant/qr/scan', {
-  method: 'POST',
-  headers: {
-    'Authorization': 'Bearer your_api_key',
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    qr_data: 'SCAN:DYNAMIC:ABC123',
-    amount: 25.00,
-    customer_id: 'CUST-456'
-  })
-});
-
-const data = await response.json();`}
-                />
-              </div>
-            )}
-            {activeTab === "python" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="python"
-                  code={`import requests
-
-response = requests.post(
-    'https://api.ottoafrica.com/api/merchant/qr/scan',
-    headers={
-        'Authorization': 'Bearer your_api_key',
-        'Content-Type': 'application/json'
-    },
-    json={
-        'qr_data': 'SCAN:DYNAMIC:ABC123',
-        'amount': 25.00,
-        'customer_id': 'CUST-456'
-    }
-)
-
-data = response.json()`}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        <h2 id="best-practices">Best Practices</h2>
-
-        <h3>QR Code Types</h3>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">Dynamic QR Codes</h4>
-            <ul className="text-gray-600 text-sm space-y-1 list-disc list-inside">
-              <li>Use for specific transactions</li>
-              <li>Set expiration times</li>
-              <li>Include transaction amount</li>
-              <li>Best for table payments, invoices</li>
-            </ul>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">Static QR Codes</h4>
-            <ul className="text-gray-600 text-sm space-y-1 list-disc list-inside">
-              <li>Use for permanent displays</li>
-              <li>No expiration</li>
-              <li>Customer enters amount</li>
-              <li>Best for checkout counters, storefronts</li>
-            </ul>
-          </div>
-        </div>
-
-        <h3>Security</h3>
-
-        <ul className="list-disc list-inside space-y-2 mb-6">
-          <li>Always verify QR code data before processing payments</li>
-          <li>Validate QR code expiration for dynamic codes</li>
-          <li>Implement proper error handling for invalid QR codes</li>
-          <li>Log all QR code scans for audit purposes</li>
-        </ul>
-
-        <div className="docs-alert success">
-          <strong>Need Help?</strong> Check the{" "}
-          <a
-            href="https://api.ottoafrica.com/api/docs"
-            className="underline"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            API Reference
-          </a>{" "}
-          for complete endpoint documentation, or visit our{" "}
-          <a href="/docs/support" className="underline">
-            Support page
-          </a>
-          .
-        </div>
-      </div>
-    </DocsLayout>
+      </DocsLayout>
     </>
   );
 };
 
 export default QRCodes;
-
-

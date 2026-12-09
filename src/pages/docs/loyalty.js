@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
-import CodeBlock from "../../components/CodeBlock";
+import EndpointRef from "../../components/EndpointRef";
 import DocsOpener from "../../components/DocsOpener";
 import "./docs.css";
 
@@ -59,6 +59,33 @@ const Loyalty = () => {
             A program is the loyalty rule set for one business. You can archive,
             restore, and set a default program.
           </p>
+          <EndpointRef
+            method="POST"
+            path="/api/merchant/loyalty/programs"
+            summary="Creates a program. status is DRAFT, ACTIVE, PAUSED, or ARCHIVED. A second live club returns 409 LOYALTY_CLUB_ALREADY_LIVE."
+            request={createProgram}
+            response={`{
+  "message": "created",
+  "data": {
+    "id": 12,
+    "name": "Store Rewards",
+    "description": "Earn points on every purchase",
+    "status": "DRAFT"
+  }
+}`}
+            states={[
+              { code: "201 DRAFT", tone: "pending", detail: "The program is saved and not live." },
+              { code: "201 ACTIVE", tone: "ok", detail: "The program is live. A club needs a reward before it can go live." },
+              { code: "409 LOYALTY_CLUB_ALREADY_LIVE", tone: "error", detail: "This business already has a live club." },
+              { code: "422", tone: "error", detail: "name is missing, or card_design is not valid." },
+            ]}
+          />
+          <p>
+            Archive, restore, and set-default are <code>PUT</code>. There is
+            no GET of one reward by id. Status on a program is{" "}
+            <code>DRAFT</code>, <code>ACTIVE</code>, <code>PAUSED</code>, or{" "}
+            <code>ARCHIVED</code>.
+          </p>
           <table className="docs-table mb-6">
             <thead>
               <tr>
@@ -106,7 +133,7 @@ const Loyalty = () => {
               </tr>
               <tr>
                 <td>
-                  <code>POST</code>
+                  <code>PUT</code>
                 </td>
                 <td>
                   <code>/api/merchant/loyalty/programs/:id/archive</code>
@@ -115,7 +142,7 @@ const Loyalty = () => {
               </tr>
               <tr>
                 <td>
-                  <code>POST</code>
+                  <code>PUT</code>
                 </td>
                 <td>
                   <code>/api/merchant/loyalty/programs/:id/restore</code>
@@ -124,7 +151,7 @@ const Loyalty = () => {
               </tr>
               <tr>
                 <td>
-                  <code>POST</code>
+                  <code>PUT</code>
                 </td>
                 <td>
                   <code>/api/merchant/loyalty/programs/:id/set-default</code>
@@ -142,7 +169,6 @@ const Loyalty = () => {
               </tr>
             </tbody>
           </table>
-          <CodeBlock language="json" code={createProgram} />
 
           <h2 id="members">Members</h2>
           <p>
@@ -209,15 +235,6 @@ const Loyalty = () => {
                   <code>/api/merchant/loyalty/rewards/program/:programId</code>
                 </td>
                 <td>Create a reward</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>GET</code>
-                </td>
-                <td>
-                  <code>/api/merchant/loyalty/rewards/:id</code>
-                </td>
-                <td>Read one reward</td>
               </tr>
               <tr>
                 <td>
@@ -309,21 +326,61 @@ const Loyalty = () => {
               </tr>
             </tbody>
           </table>
-          <CodeBlock
-            language="json"
-            code={`{
+          <EndpointRef
+            method="PUT"
+            path="/api/merchant/loyalty/programs/:id/levels"
+            summary="Saves one to five levels in order. Mission kind is VISITS, SPEND, or STREAK_WEEKS. A level after the first has one to three missions."
+            request={`{
   "levels": [
     {
       "name": "Regular",
       "missions": [{ "kind": "VISITS", "target": 5, "window_days": null }],
-      "reward": {
-        "reward_type": "DISCOUNT_PERCENTAGE",
-        "value": 10,
-        "name": "10% off"
-      }
+      "reward": { "reward_type": "DISCOUNT_PERCENTAGE", "value": 10, "name": "10% off" }
     }
   ]
 }`}
+            response={`{
+  "message": "success",
+  "data": {
+    "levels": [
+      {
+        "id": "018f6c3a-7b2e-7c4a-9d11-2a6b8c0e4f10",
+        "position": 1,
+        "name": "Regular",
+        "missions": [{ "kind": "VISITS", "target": 5, "window_days": null, "title": "5 visits" }],
+        "reward": { "reward_type": "DISCOUNT_PERCENTAGE", "value": 10, "name": "10% off" },
+        "members": 0
+      }
+    ],
+    "members_before_first_level": 0,
+    "vouchers": { "ready": 0, "used": 0 }
+  }
+}`}
+            states={[
+              { code: "200", tone: "ok", detail: "Levels are saved in the order sent." },
+              { code: "422", tone: "error", detail: "More than five levels, or a level has more than three missions." },
+            ]}
+          />
+          <EndpointRef
+            method="POST"
+            path="/api/merchant/loyalty/vouchers/use"
+            summary="Marks a till voucher used. Confirm in the client before this call."
+            request={`{ "code": "ABCD1234" }`}
+            requestNote="The code is 8 letters or digits. Scan stores it as ABCD-1234."
+            response={`{
+  "message": "success",
+  "data": {
+    "code": "ABCD-1234",
+    "status": "USED",
+    "used_at": "2026-04-02T10:00:00.000Z",
+    "customer_name": "Ama Mensah"
+  }
+}`}
+            states={[
+              { code: "200 USED", tone: "ok", detail: "status was READY and is now USED." },
+              { code: "409 LOYALTY_VOUCHER_NOT_READY", tone: "error", detail: "The voucher was already used, or it cannot be used yet." },
+              { code: "404", tone: "error", detail: "No voucher with that code." },
+            ]}
           />
           <p>
             <code>reward.value</code> is GHS off, percent off, or what a free

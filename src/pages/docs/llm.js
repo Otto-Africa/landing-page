@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
-import CodeBlock from "../../components/CodeBlock";
+import EndpointRef from "../../components/EndpointRef";
 import DocsOpener from "../../components/DocsOpener";
 import "./docs.css";
 
@@ -14,7 +14,6 @@ const LlmConversations = () => {
     { href: "#purpose", label: "Overview" },
     { href: "#when-why-how", label: "When, why, and how" },
     { href: "#chat", label: "Chat" },
-    { href: "#cases", label: "Cases" },
     { href: "#documents", label: "Documents" },
     { href: "#actions", label: "Actions" },
     { href: "#customer", label: "Customer Cosmo" },
@@ -25,32 +24,27 @@ const LlmConversations = () => {
   "stream": false
 }`;
 
-  const caseExample = `{
-  "title": "Review overdue collect invoices",
-  "message": "List invoices that are past due"
-}`;
-
   return (
     <>
       <SEO
         title="LLM Conversations API - Scan Africa Documentation"
-        description="CosmoLLM chat, cases, documents, briefing, and actions on the Scan merchant API."
+        description="CosmoLLM chat, documents, briefing, and actions on the Scan merchant and customer APIs."
         keywords="Scan CosmoLLM, LLM conversations, merchant chat API"
         url="https://ottoafrica.com/docs/llm"
       />
       <DocsLayout
         currentPage="/docs/llm"
         onThisPageItems={onThisPageItems}
-        nutshell="CosmoLLM is the merchant conversation API. Chat, open cases, attach documents, and preview actions."
+        nutshell="CosmoLLM is chat for a merchant or a customer. Attach a document, read the briefing, then execute an action."
       >
         <div className="docs-content">
           <h1 id="purpose">LLM Conversations</h1>
 
           <DocsOpener
-            lead="CosmoLLM is the merchant conversation API. Chat about business data, open cases, attach documents, and preview actions before Scan runs them."
-            when="Use CosmoLLM when a merchant asks a question, tracks a work item (a case), or needs Scan to propose an action. Do not use it as a public chatbot for customers."
-            why="Merchants need a guided path over invoices, collect status, and documents. Preview lets a person confirm before execute changes data."
-            how="Authenticate with a merchant session or API key. POST /api/merchant/cosmollm/chat with a message. Create cases and documents as needed. POST actions/preview, then actions/execute only after you accept the payload."
+            lead="CosmoLLM is chat over business data for a merchant, and a separate chat for a customer."
+            when="Use the merchant paths when a business asks a question or attaches a document. Use the customer paths for a signed-in customer. There is no public chatbot."
+            why="Merchants need a guided path over invoices, collect status, and documents. Execute is the call that changes data."
+            how="Authenticate. POST /api/merchant/cosmollm/chat with a message. POST documents when you have a file. POST actions/execute when the person has confirmed."
           />
 
           <p>
@@ -118,61 +112,26 @@ const LlmConversations = () => {
               </tr>
             </tbody>
           </table>
-          <CodeBlock language="json" code={chatExample} />
-
-          <h2 id="cases">Cases</h2>
-          <p>
-            A case is a work item that CosmoLLM tracks. Attach people and
-            documents to the case.
-          </p>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>GET</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/cases</code>
-                </td>
-                <td>List cases</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/cases</code>
-                </td>
-                <td>Open a case</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>GET</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/cases/:id</code>
-                </td>
-                <td>Read one case</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/cases/:id/participants</code>
-                </td>
-                <td>Add a participant</td>
-              </tr>
-            </tbody>
-          </table>
-          <CodeBlock language="json" code={caseExample} />
+          <EndpointRef
+            method="POST"
+            path="/api/merchant/cosmollm/chat"
+            summary="Sends one turn. stream false returns JSON. stream true writes a server-sent event stream and does not use this JSON body."
+            request={chatExample}
+            response={`{
+  "message": "success",
+  "data": {
+    "reply": "Three invoices are still unpaid this week.",
+    "intent": "operational",
+    "session_id": "sess_1042",
+    "narrative": "Three invoices are still unpaid this week."
+  }
+}`}
+            states={[
+              { code: "200", tone: "ok", detail: "reply is the text. intent is the turn kind. session_id continues the chat." },
+              { code: "200 action", tone: "pending", detail: "A write stays on action_preview until the merchant confirms. Nothing runs on the first ask." },
+              { code: "422", tone: "error", detail: "message is missing." },
+            ]}
+          />
 
           <h2 id="documents">Documents and briefing</h2>
           <p>
@@ -202,15 +161,6 @@ const LlmConversations = () => {
                   <code>GET</code>
                 </td>
                 <td>
-                  <code>/api/merchant/cosmollm/cases/:id/documents</code>
-                </td>
-                <td>List documents on a case</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>GET</code>
-                </td>
-                <td>
                   <code>/api/merchant/cosmollm/briefing</code>
                 </td>
                 <td>Read the current briefing</td>
@@ -228,10 +178,7 @@ const LlmConversations = () => {
           </table>
 
           <h2 id="actions">Actions</h2>
-          <p>
-            Preview an action before Scan runs it. Then execute the approved
-            action.
-          </p>
+          <p>Execute is the call that changes merchant data.</p>
           <table className="docs-table mb-6">
             <thead>
               <tr>
@@ -246,24 +193,15 @@ const LlmConversations = () => {
                   <code>POST</code>
                 </td>
                 <td>
-                  <code>/api/merchant/cosmollm/actions/preview</code>
-                </td>
-                <td>Preview a proposed action</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
                   <code>/api/merchant/cosmollm/actions/execute</code>
                 </td>
-                <td>Execute an approved action</td>
+                <td>Execute an action the merchant confirmed</td>
               </tr>
             </tbody>
           </table>
           <div className="docs-alert warning">
             <strong>CAUTION:</strong> An execute call can change merchant data.
-            Preview first. Confirm the payload before you execute.
+            Confirm the payload before you execute.
           </div>
 
           <h2 id="customer">Customer Cosmo</h2>

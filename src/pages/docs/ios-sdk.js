@@ -15,7 +15,7 @@ const IosSdkDocs = () => {
     { href: "#when-why-how", label: "When, why, and how" },
     { href: "#requirements", label: "Project requirements" },
     { href: "#installation", label: "Installation" },
-    { href: "#initialize", label: "Initialize transaction" },
+    { href: "#initialize", label: "Quote a payment" },
     { href: "#payment-sheet", label: "Payment sheet" },
     { href: "#result", label: "Payment result" },
   ];
@@ -31,7 +31,7 @@ const IosSdkDocs = () => {
       <DocsLayout
         currentPage="/docs/sdks"
         onThisPageItems={onThisPageItems}
-        nutshell="Integrate Scan payment flows in iOS using a server-initialized access code and a native payment sheet."
+        nutshell="Integrate Scan payment flows in iOS with a server-side money-flow quote and a native payment sheet."
       >
         <div className="docs-content">
           <h1 id="introduction">iOS SDK</h1>
@@ -39,7 +39,7 @@ const IosSdkDocs = () => {
           <DocsOpener
             lead="The iOS SDK shows a native payment sheet. Your server still starts the transaction. The app only presents UI."
             when="Use the iOS SDK when a native app must take card or wallet checkout. Do not put a live API key in the app."
-            why="The sheet keeps PAN entry off your screens. Scan still owns the collect record because initialize happens on the server."
+            why="The sheet keeps PAN entry off your screens. Scan still owns the payment because the quote happens on the server."
             how="Initialize on the server with a Bearer key. Pass the access code to the app. Present the payment sheet. Handle the result, then confirm with GET or a webhook."
           />
 
@@ -57,19 +57,18 @@ const IosSdkDocs = () => {
             code={`dependencies: [\n  .package(url: "https://github.com/scanafrica/scan-ios-sdk.git", from: "0.1.0")\n]`}
           />
 
-          <h2 id="initialize">Initialize transaction</h2>
+          <h2 id="initialize">Quote a payment</h2>
           <p>
-            Always initialize from your backend because this call requires your
-            secret key.
+            Quote from your backend. See transfers.
           </p>
           <CodeBlock
             language="bash"
             requestMethod="POST"
-            requestUrl="/api/merchant/transactions/initialize"
-            code={`curl -X POST "https://api.ottoafrica.com/api/merchant/transactions/initialize" \\
+            requestUrl="/api/money-flow/v1/quotes"
+            code={`curl -X POST "https://api.ottoafrica.com/api/money-flow/v1/quotes" \\
   -H "Authorization: Bearer sk_live_or_test_key" \\
   -H "Content-Type: application/json" \\
-  -d '{\n    "email":"customer@email.com",\n    "amount":500000\n  }'`}
+  -d '{"intent":"TOPUP_WALLET","subject_ref":{"type":"SCAN_WALLET","id":"self"},"amount_minor":2000}'`}
           />
 
           <h2 id="payment-sheet">Payment sheet</h2>

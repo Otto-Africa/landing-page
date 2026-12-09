@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
-import CodeBlock from "../../components/CodeBlock";
+import EndpointRef from "../../components/EndpointRef";
 import DocsOpener from "../../components/DocsOpener";
 import "./docs.css";
 
@@ -46,10 +46,10 @@ const PinDocs = () => {
           <h1 id="overview">Transaction PIN</h1>
 
           <DocsOpener
-            lead="A transaction PIN is a six-digit code that authorizes payouts and some funding flows. Setup also stores one security question for recovery."
+            lead="A transaction PIN is a six-digit code that authorizes payouts and money-flow submits. Setup also stores one security question for recovery."
             when="Use PIN paths when a user has no PIN yet, must change a PIN, forgot a PIN, or must verify a PIN before a money-out call. Login can return pin_setup_required. Complete setup before payouts."
             why="Scan must confirm the actor for money-out. The PIN stays at Scan. Your app never stores the PIN table. Failed verify must not auto-retry. Three failures lock verify for 30 minutes."
-            how="GET security questions. POST /pin/create with pin, confirm_pin, security_question_id, and security_answer. Verify with POST .../check_transaction_pin. Customer and merchant paths are the same after /api/customer or /api/merchant."
+            how="GET security questions. Customers POST /api/customer/profile/create/transaction/pin. Merchants POST /api/merchant/profile/pin/create. Verify with POST .../check_transaction_pin. Money-flow PIN verify is a different call: POST /api/money-flow/v1/auth/verify."
           />
 
           <p>
@@ -75,84 +75,123 @@ const PinDocs = () => {
           </ul>
 
           <h2 id="customer">Customer paths</h2>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>GET</code>
-                </td>
-                <td>
-                  <code>/api/customer/profile/pin/security-questions</code>
-                </td>
-                <td>List active questions</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/customer/profile/pin/create</code>
-                </td>
-                <td>Create PIN and security answer</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/customer/profile/check_transaction_pin</code>
-                </td>
-                <td>Verify PIN</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>PUT</code>
-                </td>
-                <td>
-                  <code>/api/customer/profile/pin/update</code>
-                </td>
-                <td>Change PIN after the security answer</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/customer/profile/pin/forgot</code>
-                </td>
-                <td>Start recovery</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/customer/profile/pin/reset</code>
-                </td>
-                <td>Reset PIN with OTP</td>
-              </tr>
-            </tbody>
-          </table>
-          <h3>Create example</h3>
-          <CodeBlock language="json" code={createExample} />
-          <h3>Verify example</h3>
-          <CodeBlock language="json" code={verifyExample} />
+          <EndpointRef
+            method="GET"
+            path="/api/customer/profile/pin/security-questions"
+            summary="Lists the questions a new PIN can be tied to."
+            response={`{
+  "message": "success",
+  "data": {
+    "questions": [
+      { "questionId": "q1", "question": "What city were you born in?", "displayOrder": 1 }
+    ]
+  }
+}`}
+            states={[{ code: "200", tone: "ok", detail: "data is the active questions." }]}
+          />
+          <EndpointRef
+            method="POST"
+            path="/api/customer/profile/create/transaction/pin"
+            summary="Sets the first PIN. pin and confirm_pin are the same six digits."
+            request={createExample}
+            response={`{
+  "message": "Pin created successfully!",
+  "data": { "has_pin": true }
+}`}
+            states={[
+              { code: "200", tone: "ok", detail: "The PIN is set." },
+              { code: "422 VALIDATION_ERROR", tone: "error", detail: "The digits do not match, or the question id is unknown." },
+            ]}
+          />
+          <EndpointRef
+            method="POST"
+            path="/api/customer/profile/check_transaction_pin"
+            summary="Checks a PIN outside a money-flow submit. Money-flow uses POST /api/money-flow/v1/auth/verify instead."
+            request={verifyExample}
+            response={`{
+  "message": "Pin verified successfully.",
+  "data": null
+}`}
+            states={[
+              { code: "200", tone: "ok", detail: "The PIN matches." },
+              { code: "403", tone: "failed", detail: "The PIN is wrong." },
+            ]}
+          />
+          <EndpointRef
+            method="PUT"
+            path="/api/customer/profile/pin/update"
+            summary="Changes the PIN after the security answer."
+            request={`{
+  "security_question_id": "q1",
+  "security_answer": "Accra",
+  "new_pin": "482913",
+  "confirm_pin": "482913"
+}`}
+            response={`{
+  "message": "Pin updated successfully!",
+  "data": { "has_pin": true }
+}`}
+            states={[
+              { code: "200", tone: "ok", detail: "The new PIN is active." },
+              { code: "403", tone: "failed", detail: "The security answer does not match." },
+            ]}
+          />
+          <EndpointRef
+            method="POST"
+            path="/api/customer/profile/pin/forgot"
+            summary="Checks the security answer and sends a reset code."
+            request={`{
+  "security_question_id": "q1",
+  "security_answer": "Accra"
+}`}
+            response={`{
+  "message": "We sent you a reset code.",
+  "data": {
+    "reference_id": "ref_123",
+    "masked_destination": "024***123",
+    "expires_in_seconds": 300
+  }
+}`}
+            states={[
+              { code: "200", tone: "ok", detail: "A reset code was sent. Use reference_id on reset." },
+              { code: "403", tone: "failed", detail: "The security answer does not match." },
+            ]}
+          />
+          <EndpointRef
+            method="POST"
+            path="/api/customer/profile/pin/reset"
+            summary="Sets a new PIN with the code from forgot."
+            request={`{
+  "reference_id": "ref_123",
+  "otp_code": "123456",
+  "new_pin": "482913",
+  "confirm_pin": "482913"
+}`}
+            response={`{
+  "message": "Transaction PIN reset successfully.",
+  "data": { "has_pin": true }
+}`}
+            states={[
+              { code: "200", tone: "ok", detail: "The PIN is reset." },
+              { code: "422", tone: "error", detail: "The code is wrong, expired, or the new digits do not match." },
+            ]}
+          />
 
           <h2 id="merchant">Merchant paths</h2>
           <p>
-            Merchant PIN paths use the same bodies. Replace{" "}
-            <code>/api/customer</code> with <code>/api/merchant</code>.
+            Merchant PIN paths use the same bodies and the same responses, except
+            create. Merchant create is{" "}
+            <code>POST /api/merchant/profile/pin/create</code>. The other
+            merchant paths replace <code>/api/customer</code> with{" "}
+            <code>/api/merchant</code>: security questions,{" "}
+            <code>check_transaction_pin</code>, update, forgot, and reset.
           </p>
           <p>
-            Payouts on <Link to="/docs/payments">payments</Link> and{" "}
-            <Link to="/docs/funding-flows">funding flows</Link> need this PIN.
+            A payout on <Link to="/docs/payments">payments</Link> sends this
+            PIN in the payout body. A <Link to="/docs/transfers">money-flow</Link>{" "}
+            submit uses <code>POST /api/money-flow/v1/auth/verify</code>{" "}
+            instead. Funding flows do not take a PIN. They only read a payment
+            that money flow already started.
           </p>
         </div>
       </DocsLayout>

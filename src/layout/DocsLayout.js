@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./DocsLayout.css";
 import { getMerchantPortalUrl } from "../utils/getMerchantPortalUrl";
@@ -71,7 +71,6 @@ const DOCS_SIDEBAR_ITEMS = [
   {
     title: "Tools",
     items: [
-      { path: "/demo-bank", label: "Demo Bank" },
       { path: "/docs/sdks", label: "SDKs & Libraries" },
       { path: "/docs/support", label: "Support" },
     ],
@@ -125,6 +124,52 @@ function sectionContainsPage(section, currentPage) {
   );
 }
 
+const COLLAPSE_KEY = "scan-docs-sidebar-collapsed";
+
+function SidenavPaneIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3.25" y="4.25" width="17.5" height="15.5" rx="2.75" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M8.75 4.25v15.5" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M12.25 9.25 15.75 12l-3.5 2.75" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function SectionIcon({ name }) {
+  const paths = {
+    start: "M4 6h16M4 12h10M4 18h16",
+    payments: "M3 7h18v10H3zM3 11h18",
+    identity: "M12 12a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-7 8a7 7 0 0 1 14 0",
+    loyalty: "M12 3l2.2 4.6L19 8.2l-3.5 3.4.8 4.9L12 14.8 7.7 16.5l.8-4.9L5 8.2l4.8-.6z",
+    llm: "M5 6h14v9H8l-3 3z",
+    accounting: "M6 4h9l3 3v13H6zM15 4v3h3M8 12h8M8 16h5",
+    more: "M5 7h14M5 12h14M5 17h14",
+    guides: "M6 4h9a3 3 0 0 1 3 3v13H9a3 3 0 0 0-3 3zM6 4v16",
+    tools: "M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4L15 9l-1-1z",
+  };
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="docs-sidenav-icon">
+      <path d={paths[name] || paths.more} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const SECTION_ICONS = {
+  "Get started": "start",
+  Payments: "payments",
+  Identity: "identity",
+  "Loyalty Management": "loyalty",
+  "LLM Conversations": "llm",
+  Accounting: "accounting",
+  "More products": "more",
+  Guides: "guides",
+  Tools: "tools",
+  "Payment Gateway": "payments",
+  "Unified Channels": "more",
+  "Core Banking": "accounting",
+};
+
 function isNavItemActive(itemPath, currentPage) {
   if (currentPage === itemPath) return true;
   if (itemPath === "/docs" || itemPath === "/fcl") return false;
@@ -148,45 +193,44 @@ const DocsLayout = ({
   nutshell = "",
 }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem(COLLAPSE_KEY) === "1",
+  );
   const isFclSite = currentPage === "/fcl" || currentPage.startsWith("/fcl/");
   const sidebarItems = isFclSite ? FCL_SIDEBAR_ITEMS : DOCS_SIDEBAR_ITEMS;
   const showFclNav = showInternalDocs();
 
-  const initialOpen = useMemo(() => {
-    const open = {};
-    sidebarItems.forEach((section) => {
-      open[section.title] = sectionContainsPage(section, currentPage);
-    });
-    return open;
-  }, [sidebarItems, currentPage]);
-
-  const [openSections, setOpenSections] = useState(initialOpen);
-
   useEffect(() => {
-    setOpenSections((prev) => {
-      const next = { ...prev };
-      sidebarItems.forEach((section) => {
-        if (sectionContainsPage(section, currentPage)) {
-          next[section.title] = true;
-        }
-      });
-      return next;
-    });
-  }, [currentPage, sidebarItems]);
+    localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0");
+  }, [collapsed]);
 
-  const toggleSection = (title) => {
-    setOpenSections((prev) => ({
-      ...prev,
-      [title]: !prev[title],
-    }));
+  const groupFor = {
+    Payments: "Products",
+    Identity: "Products",
+    "Loyalty Management": "Products",
+    "LLM Conversations": "Products",
+    Accounting: "Products",
+    "More products": "Products",
+    Guides: "Reference",
+    Tools: "Reference",
+    "Payment Gateway": "Provider",
+    "Unified Channels": "Provider",
+    "Core Banking": "Provider",
   };
+  let previousGroup;
+  const navSections = sidebarItems.map((section) => {
+    const group = groupFor[section.title];
+    const showGroup = Boolean(group) && group !== previousGroup;
+    if (group) previousGroup = group;
+    return { section, group, showGroup };
+  });
 
   const merchantPortalUrl = getMerchantPortalUrl();
   const homePath = isFclSite ? "/fcl" : "/docs";
   const homeLabel = isFclSite ? "fcl" : "docs";
 
   return (
-    <div className="docs-layout">
+    <div className={`docs-layout${collapsed ? " is-collapsed" : ""}`}>
       <header className="docs-header">
         <div className="docs-header-container">
           <div className="docs-header-left">
@@ -266,47 +310,106 @@ const DocsLayout = ({
 
       <div className="docs-body">
         <aside className={`docs-sidebar ${isSidebarOpen ? "open" : ""}`}>
-          <nav className="docs-sidebar-nav">
-            {sidebarItems.map((section) => {
-              const isOpen = Boolean(openSections[section.title]);
+          <div className="docs-sidenav-brand">
+            <Link to={homePath} className="docs-sidenav-wordmark">
+              {collapsed ? homeLabel.slice(0, 1).toUpperCase() : homeLabel}
+            </Link>
+            <button
+              type="button"
+              className="docs-sidenav-collapse"
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={() => setCollapsed((value) => !value)}
+            >
+              <SidenavPaneIcon />
+            </button>
+          </div>
+          <nav className="docs-sidebar-nav" aria-label="Documentation">
+            {navSections.map(({ section, group, showGroup }) => {
+              const open = sectionContainsPage(section, currentPage);
+              const first = section.items[0];
+              const hasSub = section.items.length > 1;
               return (
-                <div key={section.title} className="docs-nav-section">
-                  <button
-                    type="button"
-                    className="docs-nav-section-header"
-                    onClick={() => toggleSection(section.title)}
-                    aria-expanded={isOpen}
-                  >
-                    <span className="docs-nav-section-title">
-                      {section.title}
-                    </span>
-                    <span
-                      className={`docs-nav-section-chevron ${
-                        isOpen ? "open" : ""
-                      }`}
-                      aria-hidden="true"
-                    >
-                      ▾
-                    </span>
-                  </button>
-                  {isOpen ? (
-                    <div className="docs-nav-section-items">
-                      {section.items.map((item) => (
-                        <Link
-                          key={item.path}
-                          to={item.path}
-                          className={`docs-nav-item ${
-                            isNavItemActive(item.path, currentPage)
-                              ? "active"
-                              : ""
-                          }`}
-                          onClick={() => setIsSidebarOpen(false)}
-                        >
-                          {item.label}
-                        </Link>
-                      ))}
-                    </div>
+                <div key={section.title}>
+                  {!collapsed && showGroup ? (
+                    <p className="docs-sidenav-label">{group}</p>
                   ) : null}
+                  <ul className="docs-sidenav-list">
+                    <li className="docs-sidenav-entry">
+                      <Link
+                        to={first.path}
+                        className={`docs-sidenav-link${open ? " is-open" : ""}`}
+                        aria-current={
+                          open && !hasSub ? "page" : undefined
+                        }
+                        aria-expanded={hasSub ? open : undefined}
+                        title={collapsed ? section.title : undefined}
+                        onClick={() => setIsSidebarOpen(false)}
+                      >
+                        <span className="docs-sidenav-link__label">
+                          <SectionIcon name={SECTION_ICONS[section.title]} />
+                          {collapsed ? null : (
+                            <span className="docs-sidenav-link__text">
+                              {section.title}
+                            </span>
+                          )}
+                        </span>
+                        {!collapsed && hasSub ? (
+                          <svg className="docs-sidenav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path
+                              d={open ? "M6 9l6 6 6-6" : "M9 6l6 6-6 6"}
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        ) : null}
+                      </Link>
+                      {!collapsed && open && hasSub ? (
+                        <ul className="docs-subnav" aria-label={`${section.title} pages`}>
+                          {section.items.map((item) => (
+                            <li key={item.path}>
+                              <Link
+                                to={item.path}
+                                className="docs-subnav__link"
+                                aria-current={
+                                  isNavItemActive(item.path, currentPage)
+                                    ? "page"
+                                    : undefined
+                                }
+                                onClick={() => setIsSidebarOpen(false)}
+                              >
+                                {item.label}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      {collapsed && hasSub ? (
+                        <div className="docs-flyout">
+                          <p className="docs-flyout__title">{section.title}</p>
+                          <ul className="docs-subnav">
+                            {section.items.map((item) => (
+                              <li key={item.path}>
+                                <Link
+                                  to={item.path}
+                                  className="docs-subnav__link"
+                                  aria-current={
+                                    isNavItemActive(item.path, currentPage)
+                                      ? "page"
+                                      : undefined
+                                  }
+                                  onClick={() => setIsSidebarOpen(false)}
+                                >
+                                  {item.label}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                    </li>
+                  </ul>
                 </div>
               );
             })}

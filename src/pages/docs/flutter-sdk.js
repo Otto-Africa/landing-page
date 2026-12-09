@@ -15,7 +15,7 @@ const FlutterSdkDocs = () => {
     { href: "#when-why-how", label: "When, why, and how" },
     { href: "#requirements", label: "Project requirements" },
     { href: "#installation", label: "Installation" },
-    { href: "#initialize", label: "Initialize transaction" },
+    { href: "#initialize", label: "Quote a payment" },
     { href: "#present", label: "Present payment sheet" },
     { href: "#result", label: "Handle result" },
   ];
@@ -37,7 +37,7 @@ const FlutterSdkDocs = () => {
           <h1 id="introduction">Flutter SDK</h1>
 
           <DocsOpener
-            lead="The Flutter SDK presents Scan payment UI on Android and iOS from one codebase. Your server still initializes the transaction."
+            lead="The Flutter SDK presents Scan payment UI on Android and iOS from one codebase. Your server quotes the payment."
             when="Use Flutter when one Dart app must checkout on both platforms. Do not put a live API key in the client."
             why="Initialize on the server so secrets stay off the device. The sheet is only the customer step."
             how="Initialize with REST and a Bearer key. Pass the access code into the Flutter SDK. Present the sheet. Confirm with GET or a webhook."
@@ -57,15 +57,18 @@ const FlutterSdkDocs = () => {
           />
           <CodeBlock language="bash" code={`flutter pub get`} />
 
-          <h2 id="initialize">Initialize transaction</h2>
+          <h2 id="initialize">Quote a payment</h2>
+          <p>
+            Quote from your backend. See transfers.
+          </p>
           <CodeBlock
             language="bash"
             requestMethod="POST"
-            requestUrl="/api/merchant/transactions/initialize"
-            code={`curl -X POST "https://api.ottoafrica.com/api/merchant/transactions/initialize" \\
+            requestUrl="/api/money-flow/v1/quotes"
+            code={`curl -X POST "https://api.ottoafrica.com/api/money-flow/v1/quotes" \\
   -H "Authorization: Bearer sk_live_or_test_key" \\
   -H "Content-Type: application/json" \\
-  -d '{\n    "email":"customer@email.com",\n    "amount":500000\n  }'`}
+  -d '{"intent":"TOPUP_WALLET","subject_ref":{"type":"SCAN_WALLET","id":"self"},"amount_minor":2000}'`}
           />
 
           <h2 id="present">Present payment sheet</h2>

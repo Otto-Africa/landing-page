@@ -1,314 +1,119 @@
-import React, { useState } from 'react';
-import DocsLayout from '../../layout/DocsLayout';
-import SEO from '../../components/SEO';
-import CodeBlock from '../../components/CodeBlock';
-import DocsOpener from '../../components/DocsOpener';
-import './docs.css';
+import React from "react";
+import DocsLayout from "../../layout/DocsLayout";
+import SEO from "../../components/SEO";
+import EndpointRef from "../../components/EndpointRef";
+import DocsOpener from "../../components/DocsOpener";
+import "./docs.css";
 
 /**
- * Settlements.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Merchant settlement reads that are registered.
  */
 const Settlements = () => {
-  const [activeTab, setActiveTab] = useState('curl');
-
-
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
     { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#list-settlements", label: "List Settlements" },
-    { href: "#get-settlement", label: "Get Settlement Details" },
-    { href: "#balance", label: "Current Balance" },
-    { href: "#upcoming", label: "Upcoming Settlements" },
+    { href: "#paths", label: "Paths" },
   ];
+
+  const requestRow = `{
+  "public_ref": "MTR-0000000000000001",
+  "amount": 5000,
+  "reference": "payout-1042",
+  "payment_type": "mobile_money",
+  "payment_status": "Pending",
+  "date": "2026-04-02",
+  "created_at": "2026-04-02T10:00:00.000Z"
+}`;
 
   return (
     <>
       <SEO
         title="Settlements API - Scan Africa API Documentation"
-        description="Learn how to track settlements, view balance, and manage payouts using Scan Africa API. Complete settlements guide."
-        keywords="settlements API, payout management, settlement balance, payment settlements, Scan settlements"
+        description="List merchant transfer requests, pending settlements, and wallet balance state."
+        keywords="settlements API, payout settlement, settlement balance, Scan settlements"
         url="https://ottoafrica.com/docs/settlements"
       />
       <DocsLayout
         currentPage="/docs/settlements"
-      
-      onThisPageItems={onThisPageItems}
-      nutshell="Access settlement history, current balances, and upcoming settlements to reconcile your finances."
-    >
-      <div className="docs-content">
-        <h1 id="overview">Settlements API</h1>
+        onThisPageItems={onThisPageItems}
+        nutshell="Three reads: recent transfer requests, requests still pending, and the wallet balance state."
+      >
+        <div className="docs-content">
+          <h1 id="overview">Settlements</h1>
 
-        <DocsOpener
-          lead="A settlement is the batch of funds Scan pays to your business after collects complete. This page is history, balance, and upcoming payouts."
-          when="Use settlements when you reconcile bank receipts or check available balance. Use transactions for line-level events. Use payouts when you send money out now."
-          why="Collect success is not the same as money in your bank. Settlement records close that gap so finance can match Scan to the statement."
-          how="Authenticate. GET /api/merchant/settlements for history. GET a settlement ID for detail. Read current balance and upcoming settlement endpoints when you plan cash."
-        />
+          <DocsOpener
+            lead="A settlement here is a merchant transfer request, not a separate payout object you fetch by id."
+            when="Use this page to list recent payout requests or see which ones are still pending. Use Transfers to send money. Use transactions for line-level events."
+            why="Collect success is not the same as a payout request leaving the wallet."
+            how="Authenticate as a merchant. GET /api/merchant/settlements. These reads take no query parameters."
+          />
 
-        <h2 id="list-settlements">List Settlements</h2>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/api/merchant/settlements</strong>
-          <br />
-          <span className="description">Retrieve settlement history with pagination</span>
-        </div>
-
-        <div className="code-tabs">
-          <div className="tab-buttons">
-            <button
-              className={`tab-button ${activeTab === "curl" ? "active" : ""}`}
-              onClick={() => setActiveTab("curl")}
-            >
-              cURL
-            </button>
-            <button
-              className={`tab-button ${activeTab === "javascript" ? "active" : ""}`}
-              onClick={() => setActiveTab("javascript")}
-            >
-              JavaScript
-            </button>
-            <button
-              className={`tab-button ${activeTab === "python" ? "active" : ""}`}
-              onClick={() => setActiveTab("python")}
-            >
-              Python
-            </button>
-          </div>
-          <div className="tab-content">
-            {activeTab === "curl" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="bash"
-                  code={`curl -X GET "https://api.ottoafrica.com/api/merchant/settlements?page=1&per_page=10&status=paid" \\
-  -H "Authorization: Bearer your_api_key"`}
-                />
-              </div>
-            )}
-            {activeTab === "javascript" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="javascript"
-                  code={`const response = await fetch('https://api.ottoafrica.com/api/merchant/settlements?page=1&per_page=10&status=paid', {
-  method: 'GET',
-  headers: {
-    'Authorization': 'Bearer your_api_key',
-    'Content-Type': 'application/json'
-  }
-});
-
-const data = await response.json();`}
-                />
-              </div>
-            )}
-            {activeTab === "python" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="python"
-                  code={`import requests
-
-response = requests.get(
-    'https://api.ottoafrica.com/api/merchant/settlements',
-    headers={
-        'Authorization': 'Bearer your_api_key',
-        'Content-Type': 'application/json'
-    },
-    params={
-        'page': 1,
-        'per_page': 10,
-        'status': 'paid'
-    }
-)
-
-data = response.json()`}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        <h3>Query Parameters</h3>
-
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Parameter</th>
-              <th>Type</th>
-              <th>Required</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>page</code></td>
-              <td>integer</td>
-              <td>No</td>
-              <td>Page number (default: 1)</td>
-            </tr>
-            <tr>
-              <td><code>per_page</code></td>
-              <td>integer</td>
-              <td>No</td>
-              <td>Items per page (default: 10, max: 100)</td>
-            </tr>
-            <tr>
-              <td><code>status</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Filter by status (pending, processing, paid, failed)</td>
-            </tr>
-            <tr>
-              <td><code>date_from</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Filter from date (YYYY-MM-DD)</td>
-            </tr>
-            <tr>
-              <td><code>date_to</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Filter to date (YYYY-MM-DD)</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h3>Response</h3>
-
-        <CodeBlock
-          language="json"
-          code={`{
-  "status": "success",
-  "data": [
-    {
-      "id": "settlement_123",
-      "amount": 5000.00,
-      "currency": "GHS",
-      "status": "paid",
-      "settlement_date": "2024-01-15",
-      "transaction_count": 150,
-      "fees": 75.00,
-      "net_amount": 4925.00
-    }
-  ],
-  "meta": {
-    "current_page": 1,
-    "per_page": 10,
-    "total": 25,
-    "total_pages": 3
-  }
+          <h2 id="paths">Paths</h2>
+          <EndpointRef
+            method="GET"
+            path="/api/merchant/settlements"
+            summary="The last 100 transfer requests for this merchant, newest first. No query parameters."
+            response={`{
+  "message": "success",
+  "data": [${requestRow}]
 }`}
-        />
-
-        <h2 id="get-settlement">Get Settlement Details</h2>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/api/merchant/settlements/{`{id}`}</strong>
-          <br />
-          <span className="description">Get detailed information about a specific settlement</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/api/merchant/settlements/settlement_123" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <h3>Settlement Statuses</h3>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">pending</h4>
-            <p className="text-gray-600 text-sm">Settlement is scheduled but not yet processed</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">processing</h4>
-            <p className="text-gray-600 text-sm">Settlement is being processed</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">paid</h4>
-            <p className="text-gray-600 text-sm">Funds have been transferred to your account</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">failed</h4>
-            <p className="text-gray-600 text-sm">Settlement failed to process</p>
-          </div>
-        </div>
-
-        <h2 id="balance">Current Balance</h2>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/api/merchant/settlements/balance</strong>
-          <br />
-          <span className="description">Get your current available balance</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/api/merchant/settlements/balance" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <h3>Response</h3>
-
-        <CodeBlock
-          language="json"
-          code={`{
-  "status": "success",
+            states={[
+              { code: "200 Pending", tone: "pending", detail: "payment_status is Pending. The request has not finished." },
+              { code: "200 PROCESSING", tone: "pending", detail: "payment_status is PROCESSING." },
+              { code: "401", tone: "error", detail: "The merchant session or API key is missing." },
+            ]}
+          />
+          <EndpointRef
+            method="GET"
+            path="/api/merchant/settlements/upcoming"
+            summary="Up to 20 requests whose payment_status is Pending or PROCESSING."
+            response={`{
+  "message": "success",
+  "data": [${requestRow}]
+}`}
+            states={[
+              { code: "200", tone: "pending", detail: "Each row is still pending or processing." },
+              { code: "200 empty", tone: "ok", detail: "data is an empty array when nothing is waiting." },
+            ]}
+          />
+          <EndpointRef
+            method="GET"
+            path="/api/merchant/settlements/balance"
+            summary="balance and available_balance are always null. Read the wallet from balance_state."
+            response={`{
+  "message": "success",
   "data": {
-    "available_balance": 12500.00,
-    "pending_balance": 2500.00,
-    "currency": "GHS",
-    "last_settlement_date": "2024-01-15",
-    "next_settlement_date": "2024-01-22"
+    "balance": null,
+    "available_balance": null,
+    "balance_state": {
+      "status": "READY",
+      "ready": true,
+      "code": "FCL_BALANCE_READY",
+      "message": null,
+      "source": "FCL",
+      "currency": "GHS",
+      "amount_minor": 250000,
+      "available_balance_minor": 250000,
+      "ledger_balance_minor": 250000,
+      "account_name": "Ama Shop",
+      "account_status": "ACTIVE",
+      "product_code": "WALLET",
+      "correlation_id": "corr_123"
+    }
   }
 }`}
-        />
-
-        <h2 id="upcoming">Upcoming Settlements</h2>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/api/merchant/settlements/upcoming</strong>
-          <br />
-          <span className="description">Get information about upcoming settlements</span>
+            responseNote="When the bank balance is not ready, balance_state.status is NOT_READY, ready is false, and the three amount fields are null. code is ACCOUNT_ACTIVATION_PENDING or FCL_BALANCE_CONTRACT_UNCONFIRMED."
+            states={[
+              { code: "200 READY", tone: "ok", detail: "The bank balance is in amount_minor and available_balance_minor, in pesewas." },
+              { code: "200 NOT_READY", tone: "pending", detail: "The wallet exists but the bank balance is not ready. Amounts are null." },
+              { code: "200 UNAVAILABLE", tone: "error", detail: "No business is attached. balance_state is { status: UNAVAILABLE, code: BUSINESS_CONTEXT_MISSING, amount_minor: null }." },
+            ]}
+          />
+          <p>These reads take no query parameters.</p>
         </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/api/merchant/settlements/upcoming" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <div className="docs-alert warning">
-          <strong>Note:</strong> All settlement endpoints require the <code>read:financials</code> scope.
-          Settlement data is sensitive and should be handled securely.
-        </div>
-
-        <div className="docs-alert success">
-          <strong>Need Help?</strong> Check the{" "}
-          <a
-            href="https://api.ottoafrica.com/api/docs"
-            className="underline"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            API Reference
-          </a>{" "}
-          for complete endpoint documentation, or visit our{" "}
-          <a href="/docs/support" className="underline">
-            Support page
-          </a>
-          .
-        </div>
-      </div>
-    </DocsLayout>
+      </DocsLayout>
     </>
   );
 };
 
 export default Settlements;
-
-

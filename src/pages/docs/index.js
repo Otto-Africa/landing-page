@@ -134,7 +134,7 @@ const DocsIndex = () => {
                 >
                   Payments
                 </Link>{" "}
-                — collect, payout, transfers, funding flows, webhooks
+                — collect, payout, transfers, webhooks
               </li>
               <li>
                 <Link
@@ -267,16 +267,6 @@ const DocsIndex = () => {
                 </Link>{" "}
                 — <code>collect.paid</code> fires on every settlement
               </li>
-              <li>
-                <Link
-                  to="/demo-bank"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Demo Bank
-                </Link>{" "}
-                — simulate bank and MoMo credits into Scan Cash wallets (local /
-                test / staging)
-              </li>
             </ul>
           </div>
 
@@ -351,14 +341,6 @@ const DocsIndex = () => {
                 Resources
               </h3>
               <ul className="space-y-3">
-                <li>
-                  <Link
-                    to="/docs/testing#demo-bank"
-                    className="text-gray-600 hover:text-black transition-colors text-sm"
-                  >
-                    Demo Bank (sandbox payments)
-                  </Link>
-                </li>
                 <li>
                   <Link
                     to="/docs/sdks"
