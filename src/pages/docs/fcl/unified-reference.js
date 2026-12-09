@@ -1,20 +1,55 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import DocsLayout from "../../../layout/DocsLayout";
 import SEO from "../../../components/SEO";
-import DocsOpener from "../../../components/DocsOpener";
+import EndpointRef from "../../../components/EndpointRef";
+import { PageIntro, Facts, Part, Note } from "../../../components/docs/Guide";
 import inventory from "../../../data/fcl/unifiedApi.json";
 import "../docs.css";
 
+const c = (text) => <code>{text}</code>;
+
+const slug = (group) => `ref-${group.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`;
+
+/** The data uses `backticks` for code. Render them as <code>. */
+const md = (text) => {
+  if (typeof text !== "string") return text;
+  return text.split("`").map((part, index) => (index % 2 === 1 ? <code key={index}>{part}</code> : part));
+};
+
+const fieldsAt = (row, location) =>
+  row.parameters
+    .filter((param) => param.location === location)
+    .map((param) => ({
+      name: param.field,
+      type: param.type,
+      required: param.required === "Yes",
+      description: param.constraints && param.constraints !== ":" ? param.constraints : null,
+    }));
+
+const statesFor = (row) => [
+  ...(row.expectedStatus ? [{ code: String(row.expectedStatus), tone: "ok", detail: "The expected HTTP status." }] : []),
+  ...row.savedExampleStatuses
+    .filter((status) => status !== row.expectedStatus)
+    .map((status) => ({ code: String(status), tone: "pending", detail: "A saved example status. Not a live result." })),
+];
+
 /**
- * Unified endpoint reference with filter.
+ * Unified endpoint reference with a filter. Renders from src/data/fcl/unifiedApi.json.
  */
 const UnifiedReference = () => {
   const [query, setQuery] = useState("");
   const rows = inventory.endpoints.filter((row) =>
-    `${row.name} ${row.group} ${row.method} ${row.path} ${row.scope}`
-      .toLowerCase()
-      .includes(query.toLowerCase()),
+    `${row.name} ${row.group} ${row.method} ${row.path} ${row.scope}`.toLowerCase().includes(query.toLowerCase()),
   );
+  const allGroups = [...new Set(inventory.endpoints.map((e) => e.group))];
+  const groups = [...new Set(rows.map((e) => e.group))];
+
+  const onThisPageItems = [
+    { href: "#overview", label: "Overview" },
+    { href: "#reference", label: "Reference" },
+    ...allGroups.map((group) => ({ href: `#${slug(group)}`, label: group, depth: 2 })),
+  ];
 
   return (
     <>
@@ -25,27 +60,38 @@ const UnifiedReference = () => {
         keywords="FCL Unified endpoints, PIN, OTP, investments, auto-debits"
         url="https://ottoafrica.com/fcl/unified-reference"
       />
-      <DocsLayout
-        currentPage="/fcl/unified-reference"
-        nutshell="Filter Unified endpoints by path, group, or capability. Saved examples are not live evidence."
-      >
+      <DocsLayout currentPage="/fcl/unified-reference" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1>Unified endpoint reference</h1>
-          <DocsOpener
-            lead="This register lists Unified External Channels endpoints. Saved example statuses are examples only, not live results."
-            when="Use this page to find a Unified method and path. Use PIN Management for the PIN flow."
-            why="The catalog is large. Filter by path so you do not mix Gateway and Unified hosts."
-            how="Filter the table. Copy method and path. Call the Unified base URL with that API's key."
+          <PageIntro
+            eyebrow="Unified Channels"
+            title="Unified endpoint reference"
+            lead="This register lists the Unified External Channels endpoints. Filter by path so that you do not mix the Gateway and Unified hosts."
+            notFor={
+              <>
+                For the PIN flow, use <Link to="/fcl/pin-management">PIN Management</Link>.
+              </>
+            }
           />
-          <div className="docs-alert warning">
-            Saved example statuses are examples only. They are not observed live
-            results.
-          </div>
+
+          <Facts
+            items={[
+              { label: "Base URL", value: c(inventory.verification.baseUrl) },
+              { label: "Sign in", value: <>{c("X-API-KEY")} partner key. See <Link to="/fcl/unified">Unified</Link>.</> },
+              { label: "Paths", value: <>Relative to the base URL. {c("{{name}}")} is a path value.</> },
+              { label: "Source", value: `${inventory.source}. Review date ${inventory.reviewDate}.` },
+            ]}
+          />
+
+          <Note tone="warning" title="Saved examples are not live results">
+            <p>The saved example statuses come from the collection. Nobody observed them on the live host.</p>
+          </Note>
+
+          <Part id="reference" label="Reference" title="Calls">
+            Filter the list. Copy the method and the path. Call the Unified base URL with the Unified key.
+          </Part>
 
           <label className="block mb-4">
-            <span className="block text-sm font-medium text-gray-700 mb-1">
-              Filter endpoints
-            </span>
+            <span className="block text-sm font-medium text-gray-700 mb-1">Filter endpoints</span>
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -55,50 +101,37 @@ const UnifiedReference = () => {
           </label>
           <p className="mb-6">{rows.length} matching requests</p>
 
-          {rows.map((row) => (
-            <details className="docs-alert mb-3" key={row.id}>
-              <summary>
-                <strong>
-                  {row.method} <code>{row.path}</code>
-                </strong>
-                : {row.name}
-              </summary>
-              <p>
-                {row.group} · {row.liveStatus}
-              </p>
-              <p>{row.purpose}</p>
-              <p>
-                Scope: <code>{row.scope}</code>. Expected HTTP:{" "}
-                {row.expectedStatus ?? "not stated"}. Saved example statuses:{" "}
-                {row.savedExampleStatuses.join(", ") || "none"}.
-              </p>
-              <div className="table-scroll">
-                <table className="docs-table">
-                  <thead>
-                    <tr>
-                      <th>Field</th>
-                      <th>Location</th>
-                      <th>Required</th>
-                      <th>Type / constraint</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {row.parameters.map((param, index) => (
-                      <tr key={`${row.id}-${index}`}>
-                        <td>
-                          <code>{param.field}</code>
-                        </td>
-                        <td>{param.location}</td>
-                        <td>{param.required}</td>
-                        <td>
-                          {param.type} · {param.constraints}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
+          {groups.map((group) => (
+            <section key={group}>
+              <h3 className="docs-ref-group" id={slug(group)}>
+                {group}
+              </h3>
+              {rows
+                .filter((row) => row.group === group)
+                .map((row) => (
+                  <EndpointRef
+                    key={row.id}
+                    id={row.id}
+                    method={row.method}
+                    path={row.path}
+                    summary={
+                      <>
+                        <p>
+                          <strong>{row.name}.</strong> {md(row.purpose)}
+                        </p>
+                        <p>
+                          Scope: {c(row.scope.replace(/\.$/, ""))}. Status: {row.liveStatus}.
+                        </p>
+                      </>
+                    }
+                    headers={fieldsAt(row, "header")}
+                    pathParams={fieldsAt(row, "path")}
+                    query={fieldsAt(row, "query")}
+                    body={fieldsAt(row, "body")}
+                    states={statesFor(row)}
+                  />
+                ))}
+            </section>
           ))}
         </div>
       </DocsLayout>

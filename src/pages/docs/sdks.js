@@ -2,56 +2,43 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
-import DocsOpener from "../../components/DocsOpener";
 import CodeBlock from "../../components/CodeBlock";
+import { PageIntro, Facts, SimpleTable } from "../../components/docs/Guide";
 import "./docs.css";
 
 const NPM_BASE = "https://www.npmjs.com/package";
 
-const published = [
-  {
-    name: "Events SDK (Node)",
-    registry: "npm",
-    publishedName: "@scanafrica/events-sdk-node",
-    version: "0.1.1",
-    url: `${NPM_BASE}/@scanafrica/events-sdk-node`,
-  },
-  {
-    name: "Customer SDK (JS)",
-    registry: "npm",
-    publishedName: "@scanafrica/customer-sdk-js",
-    version: "0.1.1",
-    url: `${NPM_BASE}/@scanafrica/customer-sdk-js`,
-  },
-  {
-    name: "Loyalty popup widget",
-    registry: "npm",
-    publishedName: "@scanafrica/loyalty-popup-widget",
-    version: "0.1.1",
-    url: `${NPM_BASE}/@scanafrica/loyalty-popup-widget`,
-  },
+const c = (text) => <code>{text}</code>;
+
+const npmLink = (name) => (
+  <a href={`${NPM_BASE}/${name}`} target="_blank" rel="noopener noreferrer">
+    {c(name)}
+  </a>
+);
+
+const PACKAGE_ROWS = [
+  [npmLink("@scanafrica/events-sdk-node"), "Node server", "Sends loyalty events and reads loyalty data with your API key."],
+  [npmLink("@scanafrica/customer-sdk-js"), "Browser or any JS runtime", "Calls loyalty with a short-lived client token."],
+  [npmLink("@scanafrica/loyalty-popup-widget"), "Browser", "Opens a loyalty popup that uses the customer SDK."],
 ];
 
-const blocked = [
-  {
-    package: "sdks/packages/customer-sdk-flutter",
-    status: "Not publishable",
-    blockers:
-      "README-only scaffold; no pubspec.yaml, Dart lib/, tests, or pub.dev metadata.",
-  },
-  {
-    package: "sdks/packages/events-sdk-python",
-    status: "Not publishable",
-    blockers:
-      "README-only scaffold; missing pyproject.toml or setup.py, package code, tests, build config, PyPI metadata.",
-  },
+const GUIDES = [
+  { to: "/docs/sdks/javascript", title: "JavaScript and Node", text: "The @scanafrica loyalty packages: install, configure, and the methods." },
+  { to: "/docs/sdks/android", title: "Android SDK", text: "Install, configure, and show the payment sheet." },
+  { to: "/docs/sdks/ios", title: "iOS SDK", text: "Install with Swift Package Manager and show the payment sheet." },
+  { to: "/docs/sdks/flutter", title: "Flutter SDK", text: "One Dart codebase for Android and iOS. Show the payment sheet." },
 ];
 
 /**
- * S D Ks.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * SDKs hub: the packages and where to read about each one.
  */
 const SDKs = () => {
+  const onThisPageItems = [
+    { href: "#overview", label: "Overview" },
+    { href: "#packages", label: "npm packages" },
+    { href: "#guides", label: "SDK guides" },
+  ];
+
   return (
     <>
       <SEO
@@ -60,156 +47,63 @@ const SDKs = () => {
         keywords="Scan SDK, npm, loyalty SDK, JavaScript SDK, Node SDK"
         url="https://ottoafrica.com/docs/sdks"
       />
-      <DocsLayout
-        currentPage="/docs/sdks"
-        nutshell="Published loyalty SDKs live on npm under @scanafrica. Install from the registry; see Loyalty docs for API + client-token flow."
-      >
+      <DocsLayout currentPage="/docs/sdks" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 className="text-4xl font-bold text-[#0B2B26] mb-4">SDKs & Libraries</h1>
-
-          <DocsOpener
-            lead="Scan publishes npm packages for loyalty: server events, a browser customer SDK, and an optional popup."
-            when="Use an SDK when you trigger loyalty from Node or a browser. Use the REST Payments API for collect and payout. Do not wait for unpublished Flutter or Python scaffolds."
-            why="Packages wrap tokens and events so you do not copy loyalty HTTP by hand. Payments stay on REST because checkout must start on your server."
-            how="Install @scanafrica/events-sdk-node, @scanafrica/customer-sdk-js, or @scanafrica/loyalty-popup-widget from npm. Follow the JavaScript SDK page. Keep a Bearer key on the server only."
+          <PageIntro
+            eyebrow="SDKs"
+            title="SDKs and libraries"
+            lead="Scan has npm packages for loyalty: server events, a browser customer SDK, and a popup."
+            notFor={
+              <>
+                For collects and payouts, use the REST API in <Link to="/docs/payments">Payments</Link> and{" "}
+                <Link to="/docs/transfers">Transfers</Link>. Checkout must start on your server.
+              </>
+            }
           />
 
-          <h2 className="text-2xl font-bold text-[#0B2B26] mb-3">Published on npm (ready to use)</h2>
-          <p className="text-gray-600 mb-4 text-sm">
-            Scope: <code className="bg-gray-100 px-1 rounded">@scanafrica/*</code>. Current line on npm is{" "}
-            <strong>v0.1.1</strong>.
-          </p>
-          <div className="overflow-x-auto mb-8">
-            <table className="docs-table">
-              <thead>
-                <tr>
-                  <th>Package</th>
-                  <th>Registry</th>
-                  <th>Published name</th>
-                  <th>Version</th>
-                  <th>npm</th>
-                </tr>
-              </thead>
-              <tbody>
-                {published.map((row) => (
-                  <tr key={row.publishedName}>
-                    <td>{row.name}</td>
-                    <td>{row.registry}</td>
-                    <td>
-                      <code>{row.publishedName}</code>
-                    </td>
-                    <td>{row.version}</td>
-                    <td>
-                      <a
-                        href={row.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#0B2B26] hover:underline"
-                      >
-                        View package
-                      </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Facts
+            items={[
+              { label: "Registry", value: <>npm, scope {c("@scanafrica")}.</> },
+              { label: "Server key", value: "Keep the Bearer API key on your server only." },
+              { label: "Browser", value: "Use a short-lived client token. Never put the API key in the browser." },
+              { label: "Loyalty API", value: <>See <Link to="/docs/loyalty">Loyalty programs</Link>.</> },
+              {
+                label: "Source",
+                value: (
+                  <>
+                    {c("sdks")} in{" "}
+                    <a href="https://github.com/Scan-Africa/backend" target="_blank" rel="noopener noreferrer">
+                      Scan-Africa/backend
+                    </a>
+                    .
+                  </>
+                ),
+              },
+            ]}
+          />
 
+          <h2 id="packages">npm packages</h2>
+          <p>Install only the packages that you need.</p>
+          <SimpleTable head={["Package", "Runs on", "What it does"]} rows={PACKAGE_ROWS} />
           <CodeBlock
             language="bash"
-            code={`# Install what you need (loyalty / merchant server + browser)
-npm install @scanafrica/events-sdk-node
+            code={`npm install @scanafrica/events-sdk-node
 npm install @scanafrica/customer-sdk-js
 npm install @scanafrica/loyalty-popup-widget`}
           />
 
-          <p className="text-gray-600 mb-8 text-sm">
-            Source of truth for integration details:{" "}
-            <Link to="/docs/loyalty" className="text-[#0B2B26] hover:underline">
-              Loyalty Programs
-            </Link>{" "}
-            and the backend reference under <code>backend/sdks</code> in the{" "}
-            <a
-              href="https://github.com/Scan-Africa/backend"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#0B2B26] hover:underline"
-            >
-              Scan-Africa/backend
-            </a>{" "}
-            repository.
+          <h2 id="guides">SDK guides</h2>
+          <p>
+            The Android, iOS, and Flutter pages show the payment sheet for hosted checkout. The npm packages are for the browser and Node.
           </p>
-
-          <h2 className="text-2xl font-bold text-[#0B2B26] mb-3">Roadmap: not on a registry yet</h2>
-          <p className="text-gray-600 mb-4 text-sm">
-            These folders in <code>backend/sdks/packages</code> are scaffolds only—nothing to install until
-            packaging and tests land.
-          </p>
-          <div className="overflow-x-auto mb-10">
-            <table className="docs-table">
-              <thead>
-                <tr>
-                  <th>Package path</th>
-                  <th>Status</th>
-                  <th>Blockers</th>
-                </tr>
-              </thead>
-              <tbody>
-                {blocked.map((row) => (
-                  <tr key={row.package}>
-                    <td>
-                      <code>{row.package}</code>
-                    </td>
-                    <td>{row.status}</td>
-                    <td>{row.blockers}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <h2 className="text-2xl font-bold text-[#0B2B26] mb-4">Mobile & native guides</h2>
-          <p className="text-gray-600 mb-6 text-sm">
-            Native payment SDK documentation (Android, iOS, Flutter) covers hosted checkout patterns. Loyalty
-            npm packages above target browser and Node today.
-          </p>
-          <div className="grid md:grid-cols-2 gap-5 mb-10">
-            <Link
-              to="/docs/sdks/android"
-              className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-sm transition-shadow block"
-            >
-              <h3 className="text-[#0B2B26] font-semibold text-lg mb-2">Android SDK</h3>
-              <p className="text-gray-600 text-sm">
-                Installation, project requirements, initialization flow, payment sheet, and callback handling.
-              </p>
-            </Link>
-            <Link
-              to="/docs/sdks/ios"
-              className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-sm transition-shadow block"
-            >
-              <h3 className="text-[#0B2B26] font-semibold text-lg mb-2">iOS SDK</h3>
-              <p className="text-gray-600 text-sm">
-                Swift setup, server initialization, payment sheet, and result handling.
-              </p>
-            </Link>
-            <Link
-              to="/docs/sdks/flutter"
-              className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-sm transition-shadow block"
-            >
-              <h3 className="text-[#0B2B26] font-semibold text-lg mb-2">Flutter SDK</h3>
-              <p className="text-gray-600 text-sm">
-                Cross-platform setup, initialize transaction, and present payment UI.
-              </p>
-            </Link>
-            <Link
-              to="/docs/sdks/javascript"
-              className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-sm transition-shadow block"
-            >
-              <h3 className="text-[#0B2B26] font-semibold text-lg mb-2">JavaScript & Node</h3>
-              <p className="text-gray-600 text-sm">
-                Published <code>@scanafrica/*</code> loyalty SDKs, REST flows, and browser usage.
-              </p>
-            </Link>
+          <div className="grid md:grid-cols-2 gap-4">
+            {GUIDES.map((guide) => (
+              <Link key={guide.to} to={guide.to} className="docs-card block">
+                <h3 className="docs-card-title">{guide.title}</h3>
+                <p className="docs-card-description">{guide.text}</p>
+                <span className="docs-card-link">Read the guide</span>
+              </Link>
+            ))}
           </div>
         </div>
       </DocsLayout>

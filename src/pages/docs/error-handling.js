@@ -1,23 +1,119 @@
-import React from 'react';
-import DocsLayout from '../../layout/DocsLayout';
-import SEO from '../../components/SEO';
-import CodeBlock from '../../components/CodeBlock';
-import DocsOpener from '../../components/DocsOpener';
-import './docs.css';
+import React from "react";
+import { Link } from "react-router-dom";
+import DocsLayout from "../../layout/DocsLayout";
+import SEO from "../../components/SEO";
+import { FieldList } from "../../components/EndpointRef";
+import {
+  PageIntro,
+  Facts,
+  Part,
+  Steps,
+  Step,
+  ExampleSwitcher,
+  SimpleTable,
+  Note,
+} from "../../components/docs/Guide";
+import "./docs.css";
+
+const c = (text) => <code>{text}</code>;
+
+const VALIDATION_ERROR = `{
+  "status": 422,
+  "message": "Enter a valid email address.",
+  "data": null,
+  "errors": {
+    "email": ["Enter a valid email address."]
+  },
+  "code": "VALIDATION_ERROR"
+}`;
+
+const RATE_LIMITED = `{
+  "status": 429,
+  "message": "Too many requests. Retry in 12 seconds",
+  "data": null,
+  "code": "RATE_LIMITED"
+}`;
+
+const MONEY_FLOW_ERROR = `{
+  "error": true,
+  "code": "AUTH_FAILED",
+  "message": "Wrong PIN.",
+  "errors": { "code": ["AUTH_FAILED"] }
+}`;
+
+const HANDLER_JS = `async function callScan(url, options) {
+  const response = await fetch(url, options);
+  const body = await response.json().catch(() => ({}));
+  if (response.ok) return body;
+
+  switch (body.code) {
+    case "VALIDATION_ERROR":
+      // Show body.errors next to each field.
+      throw Object.assign(new Error(body.message), { fields: body.errors });
+    case "RATE_LIMITED": {
+      const wait = Number(response.headers.get("Retry-After") || 60);
+      // Wait, then send the same request again.
+      throw Object.assign(new Error(body.message), { retryAfter: wait });
+    }
+    default:
+      // Log the HTTP status, code, and message.
+      throw Object.assign(new Error(body.message), {
+        status: response.status,
+        code: body.code,
+      });
+  }
+}`;
+
+const HANDLER_PY = `import requests
+
+response = requests.post(url, headers=headers, json=payload)
+body = response.json() if response.content else {}
+
+if response.ok:
+    print("Success:", body)
+elif body.get("code") == "VALIDATION_ERROR":
+    print("Fix these fields:", body.get("errors"))
+elif body.get("code") == "RATE_LIMITED":
+    wait = int(response.headers.get("Retry-After", 60))
+    print(f"Wait {wait} seconds, then send again.")
+else:
+    print("Error:", response.status_code, body.get("code"), body.get("message"))`;
+
+/** Code, HTTP status, what it means, and what to do. */
+const CODE_ROWS = [
+  [c("BAD_REQUEST"), "400", "The request is not valid. For example, the body is not valid JSON.", "Fix the request. Do not send it again unchanged."],
+  [c("UNAUTHORIZED"), "401", "The API key or the token is missing or not valid.", "Get a new credential. Do not retry with the same one."],
+  [c("FORBIDDEN"), "403", "The credential is valid, but the caller cannot do this action.", "Do not retry. Examine the scope of the key."],
+  [c("NOT_FOUND"), "404", "The resource does not exist, or the path is wrong.", "Do not retry. Examine the id and the path."],
+  [c("CONFLICT"), "409", <>The request clashes with the current state. {c("errors")} can name the item.</>, "Read the resource again. Then decide."],
+  [c("VALIDATION_ERROR"), "422", <>A field is missing or not valid. {c("errors")} lists each field.</>, "Show each message next to its field. Fix, then send again."],
+  [c("RATE_LIMITED"), "429", "The caller sent too many requests in the window.", <>Wait for {c("Retry-After")} seconds. See <Link to="/docs/rate-limits">Rate limits</Link>.</>],
+  [c("INTERNAL_ERROR"), "500", "Scan could not complete the request.", "Retry with backoff only if the call is idempotent."],
+  [c("FCL_AUTH_FAILURE"), "502", "Scan cannot sign in to the payment provider now.", "Retry later with backoff."],
+  [c("SERVICE_UNAVAILABLE"), "503", "A service that Scan needs is not available now.", "Retry later with backoff."],
+];
+
+const BODY_FIELDS = [
+  { name: "status", type: "integer", description: "The HTTP status again, for example 422." },
+  { name: "message", type: "string", description: "A short sentence. You can show it to the person." },
+  { name: "data", type: "null", description: <>Always {c("null")} on an error.</> },
+  { name: "code", type: "string", description: <>The error code. Branch on this value. A call can send its own code, for example {c("AUTH_FAILED")}.</> },
+  { name: "errors", type: "object", description: "Only when Scan knows which fields failed. Each key is a field name. Each value is a list of messages." },
+];
 
 /**
- * Error Handling.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Error handling: how to read an error and decide what to do. Guide first, then reference.
  */
 const ErrorHandling = () => {
-
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#error-codes", label: "Error Codes" },
-    { href: "#error-format", label: "Error Response Format" },
-    { href: "#handling-errors", label: "Handling Errors" },
-    { href: "#best-practices", label: "Best Practices" },
+    { href: "#guide", label: "Handle an error" },
+    { href: "#retry", label: "Decide to retry", depth: 2 },
+    { href: "#examples", label: "Code examples", depth: 2 },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-body", label: "Error body", depth: 2 },
+    { href: "#ref-codes", label: "Error codes", depth: 2 },
+    { href: "#ref-money-flow", label: "Money flow errors", depth: 2 },
   ];
 
   return (
@@ -28,306 +124,118 @@ const ErrorHandling = () => {
         keywords="API error handling, error codes, exception handling, API errors, Scan error handling"
         url="https://ottoafrica.com/docs/error-handling"
       />
-      <DocsLayout
-        currentPage="/docs/error-handling"
-      
-      onThisPageItems={onThisPageItems}
-      nutshell="Understand Scan API error formats and how to handle them consistently in your integration."
-    >
-      <div className="docs-content">
-        <h1 id="overview">Error Handling</h1>
+      <DocsLayout currentPage="/docs/error-handling" onThisPageItems={onThisPageItems}>
+        <div className="docs-content">
+          <PageIntro
+            eyebrow="Guides"
+            title="Error handling"
+            lead="Scan sends an HTTP status and a JSON body with a code. Use the code to choose what to do."
+            notFor={
+              <>
+                For limits and the 429 headers, use <Link to="/docs/rate-limits">Rate limits</Link>. To get help with an error, use{" "}
+                <Link to="/docs/support">Support</Link>.
+              </>
+            }
+          />
 
-        <DocsOpener
-          lead="Scan returns conventional HTTP status codes and a JSON body with status, message, and code. Treat that body as the source of truth for retries."
-          when="Use this page when you map HTTP 4xx/5xx, show a user message, or decide whether to retry. Do not retry 401 or PIN lock without a new credential."
-          why="One error shape lets every client log the same code. That is how support traces a failed collect."
-          how="Read the HTTP status. Parse JSON. Branch on code. Retry only idempotent 5xx with backoff. Surface message to operators. Keep the request id if Scan returns one."
-        />
+          <Facts
+            items={[
+              { label: "Status", value: "4xx is a problem with the request. 5xx is a problem at Scan." },
+              { label: "Body", value: <>JSON with {c("status")}, {c("message")}, {c("code")}, and sometimes {c("errors")}.</> },
+              { label: "Branch on", value: <>{c("code")}, not on {c("message")}.</> },
+              { label: "Money flow", value: <>Uses a different body. See <a href="#ref-money-flow">Money flow errors</a>.</> },
+            ]}
+          />
 
-        <h2 id="error-format">Error Response Format</h2>
+          <Part id="guide" label="Guide" title="Handle an error">
+            Do these steps for each response that is not 2xx.
+          </Part>
 
-        <p>
-          All error responses follow this consistent format:
-        </p>
+          <Steps>
+            <Step title="Read the HTTP status">
+              <p>A 4xx status means that you must change the request.</p>
+              <p>A 5xx status means that Scan or a provider had a problem.</p>
+            </Step>
+            <Step title="Parse the JSON body">
+              <p>
+                Read {c("code")} and {c("message")}. See <a href="#ref-body">Error body</a>.
+              </p>
+            </Step>
+            <Step title="Branch on the code">
+              <p>
+                Find the code in <a href="#ref-codes">Error codes</a>. Do the action in the last column.
+              </p>
+              <p>For {c("VALIDATION_ERROR")}, show each message in {c("errors")} next to its field.</p>
+            </Step>
+            <Step title="Decide to retry">
+              <p>
+                Use the table in <a href="#retry">Decide to retry</a>. Retry only a 429 or an idempotent 5xx.
+              </p>
+            </Step>
+            <Step title="Log the error">
+              <p>Log the time, the path, the HTTP status, the code, and the message.</p>
+              <p>Keep the request id if Scan returns one. Support uses these values to find the request.</p>
+            </Step>
+          </Steps>
 
-        <CodeBlock
-          language="json"
-          code={`{
-  "status": "error",
-  "message": "A human-readable error message",
-  "code": "ERROR_CODE",
-  "errors": {
-    "field_name": ["Validation error message"]
-  }
-}`}
-        />
+          <h3 id="retry">Decide to retry</h3>
+          <SimpleTable
+            head={["Response", "Retry?", "What to do"]}
+            rows={[
+              ["400, 403, 404, 422", "No", "Fix the request first."],
+              ["401", "No", "Get a new credential. Do not retry a PIN lock without a new credential."],
+              ["409", "Not before you look", "Read the resource again. Then decide."],
+              ["429", "Yes", <>Wait for {c("Retry-After")} seconds. Then send the same request.</>],
+              ["500, 502, 503", "Only if idempotent", "Use exponential backoff. For money calls, read the status before you retry."],
+            ]}
+          />
+          <Note tone="warning" title="Money calls">
+            <p>A 5xx on a money call does not tell you that the money did not move.</p>
+            <p>Read the transaction status before you send the call again.</p>
+          </Note>
 
-        <h2 id="error-codes">HTTP Status Codes</h2>
+          <h3 id="examples">Code examples</h3>
+          <ExampleSwitcher
+            language="javascript"
+            examples={[
+              { label: "JavaScript", code: HANDLER_JS },
+              { label: "Python", code: HANDLER_PY },
+            ]}
+          />
 
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Status Code</th>
-              <th>Meaning</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>200</code></td>
-              <td>OK</td>
-              <td>Request succeeded</td>
-            </tr>
-            <tr>
-              <td><code>201</code></td>
-              <td>Created</td>
-              <td>Resource created</td>
-            </tr>
-            <tr>
-              <td><code>400</code></td>
-              <td>Bad Request</td>
-              <td>Invalid request parameters or missing required fields</td>
-            </tr>
-            <tr>
-              <td><code>401</code></td>
-              <td>Unauthorized</td>
-              <td>Invalid or missing API key</td>
-            </tr>
-            <tr>
-              <td><code>403</code></td>
-              <td>Forbidden</td>
-              <td>Valid API key but insufficient permissions</td>
-            </tr>
-            <tr>
-              <td><code>404</code></td>
-              <td>Not Found</td>
-              <td>Resource not found</td>
-            </tr>
-            <tr>
-              <td><code>422</code></td>
-              <td>Unprocessable Entity</td>
-              <td>Validation errors</td>
-            </tr>
-            <tr>
-              <td><code>429</code></td>
-              <td>Too Many Requests</td>
-              <td>Rate limit exceeded</td>
-            </tr>
-            <tr>
-              <td><code>500</code></td>
-              <td>Internal Server Error</td>
-              <td>Server error - contact support</td>
-            </tr>
-            <tr>
-              <td><code>503</code></td>
-              <td>Service Unavailable</td>
-              <td>Service temporarily unavailable</td>
-            </tr>
-          </tbody>
-        </table>
+          <Part id="reference" label="Reference" title="Errors">
+            The error body and each code.
+          </Part>
 
-        <h2>Error Codes</h2>
+          <h3 className="docs-ref-group" id="ref-body">Error body</h3>
+          <p>Every Scan API error uses this body, except money flow.</p>
+          <FieldList fields={BODY_FIELDS} />
+          <ExampleSwitcher
+            examples={[
+              { label: "422 VALIDATION_ERROR", code: VALIDATION_ERROR },
+              { label: "429 RATE_LIMITED", code: RATE_LIMITED },
+            ]}
+          />
 
-        <h3>Authentication Errors</h3>
+          <h3 className="docs-ref-group" id="ref-codes">Error codes</h3>
+          <p>
+            These are the default codes. A call can send its own code with the same HTTP status. The reference of each call lists those codes.
+          </p>
+          <SimpleTable head={["Code", "HTTP", "What it means", "What to do"]} rows={CODE_ROWS} />
 
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>INVALID_API_KEY</code></h4>
-            <p className="text-gray-600 text-sm">The provided API key is invalid or expired</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>MISSING_API_KEY</code></h4>
-            <p className="text-gray-600 text-sm">No API key provided in the request</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>INSUFFICIENT_SCOPE</code></h4>
-            <p className="text-gray-600 text-sm">API key doesn't have required permissions</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>TOKEN_EXPIRED</code></h4>
-            <p className="text-gray-600 text-sm">API key has expired</p>
-          </div>
+          <h3 className="docs-ref-group" id="ref-money-flow">Money flow errors</h3>
+          <p>
+            Calls under {c("/api/money-flow/v1")} send this body. {c("error")} is always true. {c("code")} is the state.
+          </p>
+          <p>
+            A failure that Scan does not know returns 500 with code {c("UNKNOWN")}. Read the payment status before you retry. See{" "}
+            <Link to="/docs/transfers">Transfers</Link>.
+          </p>
+          <ExampleSwitcher examples={[{ label: "Money flow error", code: MONEY_FLOW_ERROR }]} />
         </div>
-
-        <h3>Validation Errors</h3>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>VALIDATION_ERROR</code></h4>
-            <p className="text-gray-600 text-sm">Request validation failed</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>MISSING_REQUIRED_FIELD</code></h4>
-            <p className="text-gray-600 text-sm">Required field is missing</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>INVALID_FORMAT</code></h4>
-            <p className="text-gray-600 text-sm">Field format is invalid</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>OUT_OF_RANGE</code></h4>
-            <p className="text-gray-600 text-sm">Value is outside allowed range</p>
-          </div>
-        </div>
-
-        <h3>Business Logic Errors</h3>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>INSUFFICIENT_BALANCE</code></h4>
-            <p className="text-gray-600 text-sm">Gift card or account has insufficient balance</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>RESOURCE_NOT_FOUND</code></h4>
-            <p className="text-gray-600 text-sm">Requested resource doesn't exist</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>RESOURCE_ALREADY_EXISTS</code></h4>
-            <p className="text-gray-600 text-sm">Resource with this identifier already exists</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2"><code>OPERATION_NOT_ALLOWED</code></h4>
-            <p className="text-gray-600 text-sm">Operation not allowed in current state</p>
-          </div>
-        </div>
-
-        <h2 id="handling-errors">Handling Errors</h2>
-
-        <h3>JavaScript Example</h3>
-
-        <CodeBlock
-          language="javascript"
-          code={`async function makeRequest() {
-  try {
-    const response = await fetch('https://api.ottoafrica.com/api/merchant/giftcards', {
-      method: 'POST',
-      headers: {
-        'Authorization': 'Bearer your_api_key',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ /* ... */ })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      // Handle error
-      if (response.status === 401) {
-        // Invalid API key
-        if (process.env.NODE_ENV === 'development') {
-          console.error('Authentication failed:', data.message);
-        }
-      } else if (response.status === 422) {
-        // Validation errors
-        if (process.env.NODE_ENV === 'development') {
-          console.error('Validation errors:', data.errors);
-        }
-      } else if (response.status === 429) {
-        // Rate limit exceeded
-        const retryAfter = response.headers.get('Retry-After');
-        if (process.env.NODE_ENV === 'development') {
-          console.error('Rate limit exceeded. Retry after:', retryAfter);
-        }
-      } else {
-        // Other errors
-        if (process.env.NODE_ENV === 'development') {
-          console.error('Error:', data.message);
-        }
-      }
-      return;
-    }
-
-    // Success
-    if (process.env.NODE_ENV === 'development') {
-      console.log('Success:', data);
-    }
-  } catch (error) {
-    // Network or other errors
-    if (process.env.NODE_ENV === 'development') {
-      console.error('Request failed:', error);
-    }
-  }
-}`}
-        />
-
-        <h3>Python Example</h3>
-
-        <CodeBlock
-          language="python"
-          code={`import requests
-
-try:
-    response = requests.post(
-        'https://api.ottoafrica.com/api/merchant/giftcards',
-        headers={
-            'Authorization': 'Bearer your_api_key',
-            'Content-Type': 'application/json'
-        },
-        json={ /* ... */ }
-    )
-
-    if response.status_code == 200:
-        data = response.json()
-        print('Success:', data)
-    elif response.status_code == 401:
-        print('Authentication failed:', response.json()['message'])
-    elif response.status_code == 422:
-        errors = response.json()['errors']
-        print('Validation errors:', errors)
-    elif response.status_code == 429:
-        retry_after = response.headers.get('Retry-After')
-        print(f'Rate limit exceeded. Retry after: {retry_after}')
-    else:
-        error_data = response.json()
-        print('Error:', error_data['message'])
-
-except requests.exceptions.RequestException as e:
-    print('Request failed:', e)`}
-        />
-
-        <h2 id="best-practices">Best Practices</h2>
-
-        <h3>1. Always Check Response Status</h3>
-        <p>
-          Don't assume requests succeed. Always check the HTTP status code before processing the response.
-        </p>
-
-        <h3>2. Handle Validation Errors</h3>
-        <p>
-          When you receive a 422 status, check the <code>errors</code> object for field-specific
-          validation messages and display them to users.
-        </p>
-
-        <h3>3. Implement Retry Logic</h3>
-        <p>
-          For transient errors (5xx, 503), implement exponential backoff retry logic. For rate limit
-          errors (429), respect the <code>Retry-After</code> header.
-        </p>
-
-        <h3>4. Log Errors</h3>
-        <p>
-          Log all errors with sufficient context (request details, response, timestamp) for debugging
-          and monitoring.
-        </p>
-
-        <h3>5. User-Friendly Messages</h3>
-        <p>
-          Translate technical error messages into user-friendly messages in your application's UI.
-        </p>
-
-        <div className="docs-alert success">
-          <strong>Need Help?</strong> If you encounter errors you can't resolve, check our{" "}
-          <a href="/docs/support" className="underline">
-            Support page
-          </a>{" "}
-          for assistance.
-        </div>
-      </div>
-    </DocsLayout>
+      </DocsLayout>
     </>
   );
 };
 
 export default ErrorHandling;
-
-

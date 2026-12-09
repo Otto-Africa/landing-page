@@ -2,19 +2,42 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../../layout/DocsLayout";
 import SEO from "../../../components/SEO";
-import DocsOpener from "../../../components/DocsOpener";
+import { PageIntro, Facts, SimpleTable, Note } from "../../../components/docs/Guide";
 import "../docs.css";
 
+const ROLE_ROWS = [
+  [
+    <Link to="/fcl/gateway">Payment Gateway</Link>,
+    "Collects money from wallets or cards. Pays out to wallets or bank accounts.",
+    "The webhook status. This is the primary success signal.",
+  ],
+  [
+    <Link to="/fcl/core-banking">Core Banking</Link>,
+    "Returns account data. Posts Field Deposit and Field Withdrawal on the ledger.",
+    "A Field posting success. This is a ledger result only.",
+  ],
+  [
+    <Link to="/fcl/unified">Unified External Channels</Link>,
+    "Supplies products, customer operations, OTP, and PIN Management.",
+    "A create or verify response. This proves that request only.",
+  ],
+];
+
+const FLOW_ROWS = [
+  ["Deposit", "A Payment Gateway collection. A successful collection can then lead to a Core Banking Field Deposit."],
+  ["Refund", "A Payment Gateway disbursement. A Field posting alone does not move external money."],
+  ["PIN check", "Unified PIN Management. The channel policy decides if a PIN verify is necessary."],
+  ["FX transfer", "Unified FX transfer. This path is separate from a Gateway payout."],
+];
+
 /**
- * FCL architecture (STE).
+ * FCL architecture: which API owns which step.
  */
 const FclArchitecture = () => {
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
-    { href: "#when-why-how", label: "When, why, and how" },
     { href: "#roles", label: "API roles" },
     { href: "#money-flow", label: "Money movement" },
-    { href: "#completion", label: "Completion signals" },
   ];
 
   return (
@@ -26,92 +49,37 @@ const FclArchitecture = () => {
         keywords="FCL architecture, Payment Gateway, Core Banking, Unified API"
         url="https://ottoafrica.com/fcl/architecture"
       />
-      <DocsLayout
-        currentPage="/fcl/architecture"
-        onThisPageItems={onThisPageItems}
-        nutshell="Payment Gateway moves external money. Core Banking records ledger posts. Unified manages customers, products, and PIN."
-      >
+      <DocsLayout currentPage="/fcl/architecture" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="overview">Architecture and API ownership</h1>
+          <PageIntro
+            eyebrow="FCL"
+            title="Architecture and API ownership"
+            lead="FCL supplies three APIs. Each API owns a different part of the banking flow. Read this page before you map a Scan money movement to FCL calls."
+            notFor={
+              <>
+                For the API addresses and keys, see the <Link to="/fcl">FCL overview</Link>.
+              </>
+            }
+          />
 
-          <DocsOpener
-            lead="FCL supplies three APIs. Each API owns a different part of the banking flow."
-            when="Read this page before you map an Scan money movement to FCL calls. Use it when you debug a flow that succeeded on one API and failed on another."
-            why="A Gateway success does not prove a Core Banking post. Scan must treat each API as a separate owner."
-            how="Identify which API owns the step. Call that host with its own key. Wait for that API's completion signal. Do not skip Unified PIN or customer steps."
+          <Facts
+            items={[
+              { label: "Rule", value: "Find the API that owns the step. Call that host with its own key." },
+              { label: "Completion", value: "Wait for the completion signal of that API. A success on one API does not prove a success on a different API." },
+              { label: "Do not skip", value: "Unified PIN and customer steps." },
+            ]}
           />
 
           <h2 id="roles">API roles</h2>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>API</th>
-                <th>Role</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <Link to="/fcl/gateway">Payment Gateway</Link>
-                </td>
-                <td>
-                  Collects money from wallets or cards. Pays out to wallets or
-                  bank accounts.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <Link to="/fcl/core-banking">Core Banking</Link>
-                </td>
-                <td>
-                  Returns account data. Posts Field Deposit and Field Withdrawal
-                  on the ledger.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <Link to="/fcl/unified">Unified External Channels</Link>
-                </td>
-                <td>
-                  Supplies products, customer operations, OTP, and PIN
-                  Management.
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <p>Use this table when a flow succeeds on one API and fails on a different API.</p>
+          <SimpleTable head={["API", "Role", "Completion signal"]} rows={ROLE_ROWS} />
 
           <h2 id="money-flow">Money movement</h2>
-          <p>
-            A deposit usually starts with a Payment Gateway collection. A
-            successful collection can then lead to a Core Banking Field Deposit.
-          </p>
-          <p>
-            A refund payout uses Payment Gateway disbursement. A Field posting
-            alone does not move external money.
-          </p>
-          <p>
-            Unified PIN checks are conditional on channel policy. Unified FX
-            transfer is a separate path from a Gateway payout.
-          </p>
-
-          <h2 id="completion">Completion signals</h2>
-          <ul className="list-disc list-inside space-y-2 mb-6">
-            <li>
-              Payment Gateway: treat the webhook status as the primary success
-              signal.
-            </li>
-            <li>
-              Core Banking: a Field posting success is a ledger result only.
-            </li>
-            <li>
-              Unified: a create or verify response confirms that request only.
-            </li>
-          </ul>
-
-          <div className="docs-alert info">
-            Keep the reference for collection, posting, and refund. Unknown Core
-            Banking outcomes need reconciliation before a refund payout.
-          </div>
+          <SimpleTable head={["Movement", "Owner"]} rows={FLOW_ROWS} />
+          <Note title="Keep the references">
+            <p>Keep the reference for the collection, the posting, and the refund.</p>
+            <p>An unknown Core Banking outcome needs reconciliation before a refund payout.</p>
+          </Note>
         </div>
       </DocsLayout>
     </>

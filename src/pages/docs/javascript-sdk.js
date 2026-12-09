@@ -1,26 +1,137 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
 import CodeBlock from "../../components/CodeBlock";
-import { Link } from "react-router-dom";
-import DocsOpener from "../../components/DocsOpener";
+import { FieldList } from "../../components/EndpointRef";
+import { PageIntro, Facts, Part, Steps, Step, SimpleTable, Note } from "../../components/docs/Guide";
 import "./docs.css";
 
+const c = (text) => <code>{text}</code>;
+
+const INSTALL = `npm install @scanafrica/customer-sdk-js
+# Merchant server
+npm install @scanafrica/events-sdk-node
+# Popup in the browser
+npm install @scanafrica/loyalty-popup-widget`;
+
+const CONFIGURE_SERVER = `import { ScanEventsSdk } from "@scanafrica/events-sdk-node";
+
+const events = new ScanEventsSdk({
+  baseUrl: "https://api.ottoafrica.com",
+  apiKey: process.env.SCAN_SECRET_KEY,
+});`;
+
+const MINT_TOKEN = `// On your server. Send the token to the browser.
+const token = await events.mintClientToken({
+  memberId: "member_123",
+  sessionId: "session_456",
+  ttlSeconds: 900,
+});`;
+
+const CONFIGURE_BROWSER = `import { ScanCustomerSdk } from "@scanafrica/customer-sdk-js";
+
+const sdk = new ScanCustomerSdk({
+  baseUrl: "https://api.ottoafrica.com",
+  clientToken: "<from POST /api/auth/client-token>",
+  onTokenExpiring: async () => fetchNewTokenFromYourServer(),
+});`;
+
+const FIRST_CALL = `const programs = await sdk.listPrograms();
+console.log(programs);`;
+
+const POPUP = `import { openScanLoyaltyPopup } from "@scanafrica/loyalty-popup-widget";
+
+openScanLoyaltyPopup({
+  memberCode: "ABCD-EFGH-IJKL",
+  customerSdk: sdk,
+  onError: (e) => console.error(e),
+});`;
+
+const ERRORS = `try {
+  await sdk.listPrograms();
+} catch (err) {
+  console.error(err.httpStatus, err.message, err.details);
+}`;
+
+const path = (method, p) => (
+  <>
+    {c(method)} {c(p)}
+  </>
+);
+
+const NOT_SERVED = <span className="docs-tag">Path not served</span>;
+
+const CUSTOMER_ROWS = [
+  [c("listPrograms()"), path("GET", "/api/merchant/loyalty/programs"), "Lists the loyalty programs."],
+  [c("getProgram(programId)"), path("GET", "/api/merchant/loyalty/programs/:id"), "Reads one program."],
+  [c("listRewards(programId)"), path("GET", "/api/merchant/loyalty/rewards/program/:programId"), "Lists the rewards of a program."],
+  [c("redeemReward(rewardId, payload)"), path("PUT", "/api/merchant/loyalty/rewards/:id"), "Sends payload to the reward. The API uses this path to update a reward."],
+  [<>{c("lookupMember(memberCode)")} {NOT_SERVED}</>, path("GET", "/api/merchant/loyalty/lookup?member_code="), "Finds a member by member code."],
+  [<>{c("recordActivity(payload)")} {NOT_SERVED}</>, path("POST", "/api/merchant/loyalty/record-activity"), "Records an activity."],
+  [<>{c("trackTrigger(eventName, payload)")} {NOT_SERVED}</>, path("POST", "/api/merchant/loyalty/record-activity"), <>Calls {c("recordActivity")} with {c("event_name")} added.</>],
+];
+
+const EVENTS_ROWS = [
+  [c("mintClientToken(payload)"), path("POST", "/api/auth/client-token"), "Creates a client token for the browser."],
+  [c("getPrograms()"), path("GET", "/api/merchant/loyalty/programs"), "Lists the loyalty programs."],
+  [c("getProgram(programId)"), path("GET", "/api/merchant/loyalty/programs/:id"), "Reads one program."],
+  [c("listRewards(programId)"), path("GET", "/api/merchant/loyalty/rewards/program/:programId"), "Lists the rewards of a program."],
+  [c("claimGiftCard(token)"), path("GET", "/api/customer/giftcards/claim?token="), "Claims a gift card with a claim token."],
+  [<>{c("lookupMember(memberCode)")} {NOT_SERVED}</>, path("GET", "/api/merchant/loyalty/lookup?member_code="), "Finds a member by member code."],
+  [<>{c("enrollMember(programId, identifier)")} {NOT_SERVED}</>, path("POST", "/api/merchant/loyalty/programs/:id/members/enroll"), "Adds a member to a program."],
+  [<>{c("recordActivity(payload)")} {NOT_SERVED}</>, path("POST", "/api/merchant/loyalty/record-activity"), "Records an activity."],
+  [
+    <>{c("trackTrigger(eventName, payload)")} {NOT_SERVED}</>,
+    path("POST", "/api/merchant/loyalty/record-activity"),
+    <>For {c("purchase_completed")} and {c("giftcard_redeemed")}, sends payload unchanged. For other events, adds {c("event_name")}.</>,
+  ],
+  [<>{c("issueGiftCard(payload)")} {NOT_SERVED}</>, path("POST", "/api/customer/giftcards/purchase"), "Buys a gift card."],
+];
+
+const CUSTOMER_OPTIONS = [
+  { name: "baseUrl", type: "string", required: true, description: <>The API host, for example {c("https://api.ottoafrica.com")}.</> },
+  { name: "clientToken", type: "string", required: true, description: "The client token from your server." },
+  { name: "fetchImpl", type: "function", description: <>A function that sends HTTP requests. The default is the global {c("fetch")}.</> },
+  { name: "onTokenExpiring", type: "async function", description: "On a 401, the SDK calls this function. It must return a new client token. The SDK then sends the request again." },
+];
+
+const EVENTS_OPTIONS = [
+  { name: "baseUrl", type: "string", required: true, description: "The API host." },
+  { name: "apiKey", type: "string", required: true, description: "Your secret API key. Use it on the server only." },
+  { name: "fetchImpl", type: "function", description: <>A function that sends HTTP requests. The default is the global {c("fetch")}.</> },
+];
+
+const TOKEN_BODY = [
+  { name: "memberId", type: "string", required: true, description: "1 to 100 characters." },
+  { name: "sessionId", type: "string", required: true, description: "1 to 120 characters." },
+  { name: "ttlSeconds", type: "integer", description: "300 to 3600." },
+  { name: "allowedOrigins", type: "string[]", description: "Each value is 255 characters or fewer." },
+  { name: "scopes", type: "string[]", description: "Each value is 80 characters or fewer." },
+];
+
+const POPUP_OPTIONS = [
+  { name: "memberCode", type: "string", description: "The member code to show and to look up." },
+  { name: "customerSdk", type: "ScanCustomerSdk", description: "Without it, the popup runs in preview mode and does not call Scan." },
+  { name: "onMemberValidated", type: "function", description: "Called with the member after the lookup." },
+  { name: "onRecordActivityRequested", type: "function", description: <>Called with the activity payload. Return {c("false")} to stop the call.</> },
+  { name: "onActivityRecorded", type: "function", description: "Called with the result after Scan records the activity." },
+  { name: "onError", type: "function", description: "Called with the error." },
+  { name: "onClose", type: "function", description: "Called when the person closes the popup." },
+];
+
 /**
- * Javascript Sdk Docs.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * JavaScript and Node SDKs: install, configure, first call, then the methods.
  */
 const JavascriptSdkDocs = () => {
   const onThisPageItems = [
-    { href: "#introduction", label: "Introduction" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#published-npm", label: "Published npm packages" },
-    { href: "#installation", label: "Installation" },
-    { href: "#initialize", label: "Quote a payment" },
-    { href: "#browser", label: "Browser (customer SDK)" },
-    { href: "#node", label: "Node (events SDK)" },
-    { href: "#popup", label: "Popup widget" },
-    { href: "#result", label: "Handle result" },
+    { href: "#overview", label: "Overview" },
+    { href: "#guide", label: "Make your first call" },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-customer", label: "Customer SDK", depth: 2 },
+    { href: "#ref-events", label: "Events SDK", depth: 2 },
+    { href: "#ref-popup", label: "Popup widget", depth: 2 },
+    { href: "#ref-errors", label: "Errors", depth: 2 },
   ];
 
   return (
@@ -31,152 +142,105 @@ const JavascriptSdkDocs = () => {
         keywords="Scan JavaScript SDK, Node SDK, loyalty SDK, npm"
         url="https://ottoafrica.com/docs/sdks/javascript"
       />
-      <DocsLayout
-        currentPage="/docs/sdks"
-        onThisPageItems={onThisPageItems}
-        nutshell="Use @scanafrica/* on npm (v0.1.1) for loyalty: browser customer SDK, server events SDK, optional popup. Payments use the money-flow quote."
-      >
+      <DocsLayout currentPage="/docs/sdks" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="introduction">JavaScript & Node SDKs</h1>
-
-          <DocsOpener
-            lead="Published npm packages cover loyalty: merchant event triggers, customer-facing browser calls, and an optional popup."
-            when="Use these packages when you fire loyalty events from Node or when a customer site must show loyalty UI. Initialize card payments on your server with REST, not in the browser SDK."
-            why="Loyalty tokens and event shapes are easy to get wrong. The packages keep that contract in one place."
-            how="Install @scanafrica/customer-sdk-js, @scanafrica/events-sdk-node, or @scanafrica/loyalty-popup-widget. Keep secret keys on the server. See install and initialize below."
+          <PageIntro
+            eyebrow="SDKs"
+            title="JavaScript and Node SDKs"
+            lead="Three npm packages call the loyalty API: one for your server, one for the browser, and a popup."
+            notFor={
+              <>
+                For payments, quote on your server with the REST API. See <Link to="/docs/transfers">Transfers</Link>. For all SDKs, see{" "}
+                <Link to="/docs/sdks">SDKs and libraries</Link>.
+              </>
+            }
           />
 
-          <h2 id="published-npm">Published on npm</h2>
-          <p className="text-gray-600 mb-4">
-            Current release line: <strong>v0.1.1</strong>. See also{" "}
-            <Link to="/docs/sdks" className="text-[#0B2B26] hover:underline">
-              SDKs & Libraries
-            </Link>{" "}
-            for the full table and roadmap.
-          </p>
-          <ul className="list-disc pl-6 mb-6 text-gray-700">
-            <li>
-              <a
-                href="https://www.npmjs.com/package/@scanafrica/customer-sdk-js"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#0B2B26] hover:underline"
-              >
-                @scanafrica/customer-sdk-js
-              </a>{" "}
-              — browser (or any JS runtime) client using a short-lived <strong>client token</strong> from{" "}
-              <code>POST /api/auth/client-token</code>.
-            </li>
-            <li>
-              <a
-                href="https://www.npmjs.com/package/@scanafrica/events-sdk-node"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#0B2B26] hover:underline"
-              >
-                @scanafrica/events-sdk-node
-              </a>{" "}
-              — merchant server with API key; emit loyalty triggers / record activity.
-            </li>
-            <li>
-              <a
-                href="https://www.npmjs.com/package/@scanafrica/loyalty-popup-widget"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#0B2B26] hover:underline"
-              >
-                @scanafrica/loyalty-popup-widget
-              </a>{" "}
-              — optional helper to open a loyalty popup wired to the customer SDK.
-            </li>
-          </ul>
-
-          <h2 id="installation">Installation</h2>
-          <CodeBlock
-            language="bash"
-            code={`npm install @scanafrica/customer-sdk-js
-# optional — merchant backend
-npm install @scanafrica/events-sdk-node
-# optional — popup helper (browser)
-npm install @scanafrica/loyalty-popup-widget`}
+          <Facts
+            items={[
+              { label: "Packages", value: <>{c("@scanafrica/customer-sdk-js")}, {c("@scanafrica/events-sdk-node")}, {c("@scanafrica/loyalty-popup-widget")}</> },
+              { label: "Module", value: "ES module. No build step." },
+              { label: "Server", value: "Events SDK with your Bearer API key." },
+              { label: "Browser", value: "Customer SDK with a short-lived client token." },
+            ]}
           />
 
-          <h2 id="initialize">Quote a payment</h2>
+          <Part id="guide" label="Guide" title="Make your first call">
+            Configure the server, give the browser a token, then call the API.
+          </Part>
+
+          <Steps>
+            <Step title="Install the packages">
+              <CodeBlock language="bash" code={INSTALL} />
+            </Step>
+            <Step title="Configure the events SDK on your server">
+              <p>Give it the API host and your API key. Keep the key on the server.</p>
+              <CodeBlock language="javascript" code={CONFIGURE_SERVER} />
+            </Step>
+            <Step title="Create a client token" call={{ method: "POST", path: "/api/auth/client-token", href: "#ref-events" }}>
+              <p>
+                Call {c("mintClientToken")} on your server. Send {c("memberId")} and {c("sessionId")}. Send the token to the browser.
+              </p>
+              <CodeBlock language="javascript" code={MINT_TOKEN} />
+            </Step>
+            <Step title="Configure the customer SDK in the browser">
+              <p>
+                Give it the API host and the client token. Add {c("onTokenExpiring")} to get a new token after a 401.
+              </p>
+              <CodeBlock language="javascript" code={CONFIGURE_BROWSER} />
+            </Step>
+            <Step title="Make the first call" call={{ method: "GET", path: "/api/merchant/loyalty/programs", href: "#ref-customer" }}>
+              <p>List the loyalty programs. The SDK returns the JSON body.</p>
+              <CodeBlock language="javascript" code={FIRST_CALL} />
+            </Step>
+            <Step title="Open the popup" optional>
+              <p>Give the popup a member code and the customer SDK.</p>
+              <CodeBlock language="javascript" code={POPUP} />
+            </Step>
+          </Steps>
+
+          <Part id="reference" label="Reference" title="Methods">
+            Each method, the call it makes, and what it does.
+          </Part>
+
+          <Note tone="warning" title="Paths that the API does not serve">
+            <p>
+              Methods with the {NOT_SERVED} tag call a path that the Scan API does not have now. Do not use them in production.
+            </p>
+          </Note>
+
+          <h3 className="docs-ref-group" id="ref-customer">Customer SDK</h3>
           <p>
-            Quote on the server, then return the quote id to your app. See{" "}
-            <Link to="/docs/transfers" className="text-[#0B2B26] hover:underline">
-              transfers
-            </Link>
-            .
+            {c("new ScanCustomerSdk(options)")}. The constructor throws an error if {c("baseUrl")} or {c("clientToken")} is missing.
           </p>
-          <CodeBlock
-            language="bash"
-            requestMethod="POST"
-            requestUrl="/api/money-flow/v1/quotes"
-            code={`curl -X POST "https://api.ottoafrica.com/api/money-flow/v1/quotes" \\
-  -H "Authorization: Bearer sk_live_or_test_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{"intent":"TOPUP_WALLET","subject_ref":{"type":"SCAN_WALLET","id":"self"},"amount_minor":2000}'`}
-          />
+          <FieldList title="Options" fields={CUSTOMER_OPTIONS} />
+          <SimpleTable head={["Method", "Call", "What it does"]} rows={CUSTOMER_ROWS} />
 
-          <h2 id="browser">Browser usage (customer SDK)</h2>
+          <h3 className="docs-ref-group" id="ref-events">Events SDK</h3>
           <p>
-            Mint a client token on your server, then construct <code>ScanCustomerSdk</code> in the browser.
+            {c("new ScanEventsSdk(options)")}. The constructor throws an error if {c("baseUrl")} or {c("apiKey")} is missing.
           </p>
-          <CodeBlock
-            language="javascript"
-            code={`import { ScanCustomerSdk } from "@scanafrica/customer-sdk-js";
+          <FieldList title="Options" fields={EVENTS_OPTIONS} />
+          <SimpleTable head={["Method", "Call", "What it does"]} rows={EVENTS_ROWS} />
+          <FieldList title="mintClientToken payload" fields={TOKEN_BODY} />
 
-const sdk = new ScanCustomerSdk({
-  baseUrl: "https://api.ottoafrica.com",
-  clientToken: "<from POST /api/auth/client-token>",
-});
+          <h3 className="docs-ref-group" id="ref-popup">Popup widget</h3>
+          <p>
+            {c("openScanLoyaltyPopup(options)")} opens a 420 by 640 browser window. It returns the window, or {c("null")} if the browser blocks it.
+          </p>
+          <p>
+            The Record Activity button sends {c("amount: 50")} and {c("activity_type: \"GIFT_CARD_PURCHASE\"")} with the member code.
+          </p>
+          <FieldList title="Options" fields={POPUP_OPTIONS} />
 
-const res = await sdk.lookupMember("ABCD-EFGH-IJKL");
-console.log(res);`}
-          />
-
-          <h2 id="node">Node usage (events SDK)</h2>
-          <p>Server-side merchant automation with your API key (not the customer client token).</p>
-          <CodeBlock
-            language="javascript"
-            code={`import { ScanEventsSdk } from "@scanafrica/events-sdk-node";
-
-const events = new ScanEventsSdk({
-  baseUrl: "https://api.ottoafrica.com",
-  apiKey: process.env.SCAN_SECRET_KEY,
-});
-
-await events.trackTrigger("purchase_completed", {
-  member_code: "ABCD-EFGH-IJKL",
-  amount: 50,
-  activity_type: "GIFT_CARD_PURCHASE",
-});`}
-          />
-
-          <h2 id="popup">Popup widget (browser)</h2>
-          <CodeBlock
-            language="javascript"
-            code={`import { openScanLoyaltyPopup } from "@scanafrica/loyalty-popup-widget";
-import { ScanCustomerSdk } from "@scanafrica/customer-sdk-js";
-
-const customerSdk = new ScanCustomerSdk({
-  baseUrl: "https://api.ottoafrica.com",
-  clientToken: "<token>",
-});
-
-openScanLoyaltyPopup({
-  memberCode: "ABCD-EFGH-IJKL",
-  customerSdk,
-  onError: (e) => console.error(e),
-});`}
-          />
-
-          <h2 id="result">Handle result</h2>
-          <CodeBlock
-            language="javascript"
-            code={`if (result.status === "completed") {\n  // Verify result.reference on your server before providing value\n} else if (result.status === "failed") {\n  // Handle error\n}`}
-          />
+          <h3 className="docs-ref-group" id="ref-errors">Errors</h3>
+          <p>
+            For a status that is not 2xx, each SDK throws an {c("Error")}. {c("message")} is the API message.
+          </p>
+          <p>
+            {c("httpStatus")} is the HTTP status. {c("details")} is the JSON body. See <Link to="/docs/error-handling">Error handling</Link>.
+          </p>
+          <CodeBlock language="javascript" code={ERRORS} />
         </div>
       </DocsLayout>
     </>

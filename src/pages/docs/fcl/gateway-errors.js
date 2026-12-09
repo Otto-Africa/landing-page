@@ -1,9 +1,11 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import DocsLayout from "../../../layout/DocsLayout";
 import SEO from "../../../components/SEO";
-import DocsOpener from "../../../components/DocsOpener";
-import CodeBlock from "../../../components/CodeBlock";
+import { PageIntro, Facts, SimpleTable, ExampleSwitcher, Note } from "../../../components/docs/Guide";
 import "../docs.css";
+
+const c = (text) => <code>{text}</code>;
 
 const AUTH_ERROR_EXAMPLE = `{
   "success": false,
@@ -11,14 +13,47 @@ const AUTH_ERROR_EXAMPLE = `{
   "message": "Missing or invalid API key"
 }`;
 
+const STATUS_ROWS = [
+  [
+    c("200"),
+    "Creates, key issue, most GETs",
+    "The gateway accepted the request, or the lookup succeeded. A 200 on a create is not a payment success.",
+    <>Wait for the webhook {c("SUCCESS")}.</>,
+  ],
+  [
+    c("401"),
+    <>All {c("/api/v1")} payment routes</>,
+    <>The {c("X-Api-Key")} is missing or not valid. The code is {c("UNAUTHORIZED")}.</>,
+    <>Fix the key. See <Link to="/fcl/gateway-authentication">Authentication</Link>.</>,
+  ],
+  [
+    c("404"),
+    <>A {c("providerRef")} that is not known, or a dummy bank enquiry</>,
+    "Some public host checks returned an empty body.",
+    "The reference is not known. Do not treat it as a successful collection.",
+  ],
+  [
+    c("500"),
+    <>PUT callback-url with {c('""')}</>,
+    "The URL pattern check failed.",
+    <>Clear the URL with JSON {c("null")}.</>,
+  ],
+  [
+    c("502"),
+    "A collection or disbursement create that failed",
+    <>{c("ALL_PROVIDERS_FAILED")}. Not a successful payout.</>,
+    "The create is bad. Observed for a wallet number that is not valid.",
+  ],
+];
+
 /**
- * Payment Gateway errors (STE).
+ * Payment Gateway errors.
  */
 const GatewayErrors = () => {
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
-    { href: "#auth", label: "Missing API key" },
     { href: "#statuses", label: "HTTP statuses" },
+    { href: "#auth", label: "Missing API key" },
   ];
 
   return (
@@ -30,90 +65,41 @@ const GatewayErrors = () => {
         keywords="FCL Payment Gateway errors, UNAUTHORIZED, ALL_PROVIDERS_FAILED"
         url="https://ottoafrica.com/fcl/gateway-errors"
       />
-      <DocsLayout
-        currentPage="/fcl/gateway-errors"
-        onThisPageItems={onThisPageItems}
-        nutshell="HTTP 200 on create means accepted, not paid. HTTP 401 means a missing or invalid X-Api-Key."
-      >
+      <DocsLayout currentPage="/fcl/gateway-errors" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="overview">Payment Gateway errors</h1>
-
-          <DocsOpener
-            lead="Gateway HTTP 200 on create means accepted, not paid. HTTP 401 means a missing or invalid X-Api-Key."
-            when="Use this page when you map Gateway failures in Scan adapters. Do not treat empty 404 or 502 ALL_PROVIDERS_FAILED as a successful collect."
-            why="Recorded public-host patterns repeat. Adapters must branch on status and body, not only HTTP 200."
-            how="If 401, fix the key. If 200, wait for webhook SUCCESS. If 404, the ref is unknown. If 502 ALL_PROVIDERS_FAILED, the create is bad."
+          <PageIntro
+            eyebrow="Payment Gateway"
+            title="Payment Gateway errors"
+            lead="Scan adapters must branch on the HTTP status and the body, not only on HTTP 200. This page lists the patterns that the public host returns."
+            notFor={
+              <>
+                For the webhook status values, see <Link to="/fcl/gateway-webhooks">Webhooks</Link>.
+              </>
+            }
           />
 
-          <h2 id="auth">Missing or invalid API key</h2>
-          <p>
-            HTTP <code>401</code> with <code>Content-Type: application/json</code>
-            . The same body appears for GET and POST under <code>/api/v1</code>.
-          </p>
-          <CodeBlock language="json" code={AUTH_ERROR_EXAMPLE} />
+          <Facts
+            items={[
+              { label: "HTTP 200 on create", value: "Accepted, not paid." },
+              { label: "HTTP 401", value: <>A missing or not valid {c("X-Api-Key")}.</> },
+              { label: "Source", value: "Recorded patterns from the public host." },
+            ]}
+          />
 
           <h2 id="statuses">HTTP statuses</h2>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Where</th>
-                <th>Meaning</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>200</code>
-                </td>
-                <td>Creates, key issue, most GETs</td>
-                <td>
-                  Request accepted or lookup succeeded. A 200 on create is not
-                  payment success.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <code>401</code>
-                </td>
-                <td>
-                  All <code>/api/v1</code> payment routes
-                </td>
-                <td>
-                  Missing or invalid <code>X-Api-Key</code>. Code is{" "}
-                  <code>UNAUTHORIZED</code>.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <code>502</code>
-                </td>
-                <td>Failed collection or disbursement create</td>
-                <td>
-                  <code>ALL_PROVIDERS_FAILED</code>. Not a successful payout.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <code>500</code>
-                </td>
-                <td>
-                  PUT callback-url with <code>{`""`}</code>
-                </td>
-                <td>
-                  Pattern validation failure. Clear the URL with JSON{" "}
-                  <code>null</code> instead.
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <code>404</code>
-                </td>
-                <td>Unknown providerRef or dummy bank enquiry</td>
-                <td>Empty body observed on some public-host checks.</td>
-              </tr>
-            </tbody>
-          </table>
+          <SimpleTable head={["Code", "Where", "Meaning", "What to do"]} rows={STATUS_ROWS} />
+          <Note tone="warning" title="Not a success">
+            <p>
+              Do not treat an empty 404 or a 502 {c("ALL_PROVIDERS_FAILED")} as a successful collection.
+            </p>
+          </Note>
+
+          <h2 id="auth">Missing or not valid API key</h2>
+          <p>
+            The gateway returns HTTP {c("401")} with {c("Content-Type: application/json")}. GET and POST calls under {c("/api/v1")}{" "}
+            return the same body.
+          </p>
+          <ExampleSwitcher examples={[{ label: "401 body", code: AUTH_ERROR_EXAMPLE }]} />
         </div>
       </DocsLayout>
     </>

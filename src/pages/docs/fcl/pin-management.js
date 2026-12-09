@@ -2,10 +2,12 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../../layout/DocsLayout";
 import SEO from "../../../components/SEO";
-import DocsOpener from "../../../components/DocsOpener";
-import CodeBlock from "../../../components/CodeBlock";
+import EndpointRef from "../../../components/EndpointRef";
+import { PageIntro, Facts, Part, Steps, Step, SimpleTable } from "../../../components/docs/Guide";
 import inventory from "../../../data/fcl/unifiedApi.json";
 import "../docs.css";
+
+const c = (text) => <code>{text}</code>;
 
 const PIN_CREATE_EXAMPLE = `{
   "customerId": "<cbs-customer-id>",
@@ -20,19 +22,84 @@ const PIN_VERIFY_EXAMPLE = `{
   "pin": "147258"
 }`;
 
+const PIN_UPDATE_EXAMPLE = `{
+  "customerId": "<cbs-customer-id>",
+  "securityQuestionId": "<question-id>",
+  "securityAnswer": "<answer>",
+  "newPin": "258369",
+  "confirmPin": "258369"
+}`;
+
+const PIN_FORGOT_EXAMPLE = `{
+  "customerId": "<cbs-customer-id>",
+  "securityQuestionId": "<question-id>",
+  "securityAnswer": "<answer>"
+}`;
+
+const PIN_RESET_EXAMPLE = `{
+  "customerId": "<cbs-customer-id>",
+  "referenceId": "<referenceId from /pin/forgot>",
+  "otpCode": "123456",
+  "newPin": "258369",
+  "confirmPin": "258369"
+}`;
+
+const RULE_ROWS = [
+  ["Format", "Exactly six digits."],
+  ["Sequence", "Do not use digits that increase by one, or digits that decrease by one."],
+  ["Repeats", "Do not use six identical digits. Do not use more than three identical digits in a row."],
+  ["History", "On update, the new PIN must not match any of the last five PINs."],
+  ["Lock", "Three verify failures in a row lock verification for 30 minutes."],
+  ["Retry", "Do not retry a failed PIN verify automatically."],
+];
+
+const CUSTOMER_ID = {
+  name: "customerId",
+  type: "string",
+  required: true,
+  description: "The Core Banking customer id. 64 characters or fewer.",
+};
+const QUESTION_ID = {
+  name: "securityQuestionId",
+  type: "string",
+  required: true,
+  description: <>The {c("questionId")} from the question list. 32 characters or fewer.</>,
+};
+const ANSWER = {
+  name: "securityAnswer",
+  type: "string",
+  required: true,
+  description: "The answer of the customer. 128 characters or fewer.",
+};
+const SIX = (name, text) => ({ name, type: "string", required: true, description: `${text} Six digits.` });
+
+const scopeOf = (path, method) =>
+  inventory.endpoints.find((row) => row.path === path && row.method === method)?.scope?.replace(/\.$/, "");
+
+const QUESTION_RETURNS = [
+  { name: "success", type: "boolean", description: c("true") },
+  { name: "data[].questionId", type: "string", description: "Send this as securityQuestionId." },
+  { name: "data[].question", type: "string", description: "The question text. Show it to the customer." },
+  { name: "data[].displayOrder", type: "number", description: "The display order." },
+];
+
 /**
- * FCL PIN Management (STE). Updated for current Unified /pin/* contract.
+ * FCL PIN Management on Unified External Channels (/pin/*).
  */
 const PinManagement = () => {
-  const pinEndpoints = inventory.endpoints.filter(
-    (endpoint) => endpoint.group === "PIN Management",
-  );
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
-    { href: "#rules", label: "PIN rules" },
-    { href: "#flow", label: "Setup flow" },
-    { href: "#endpoints", label: "Endpoints" },
-    { href: "#scan", label: "Scan usage" },
+    { href: "#guide", label: "Create and verify a PIN" },
+    { href: "#recover", label: "Change or recover a PIN" },
+    { href: "#rules", label: "PIN rules", depth: 2 },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-questions", label: "Security questions", depth: 2 },
+    { href: "#ref-create", label: "Create a PIN", depth: 2 },
+    { href: "#ref-verify", label: "Verify a PIN", depth: 2 },
+    { href: "#ref-update", label: "Update a PIN", depth: 2 },
+    { href: "#ref-forgot", label: "Start recovery", depth: 2 },
+    { href: "#ref-reset", label: "Reset a PIN", depth: 2 },
+    { href: "#ref-scan", label: "Scan paths", depth: 2 },
   ];
 
   return (
@@ -44,109 +111,158 @@ const PinManagement = () => {
         keywords="FCL PIN Management, security questions, transaction PIN"
         url="https://ottoafrica.com/fcl/pin-management"
       />
-      <DocsLayout
-        currentPage="/fcl/pin-management"
-        onThisPageItems={onThisPageItems}
-        nutshell="Use Unified /pin/* for a six-digit PIN plus security question. Do not retry a failed PIN verify automatically."
-      >
+      <DocsLayout currentPage="/fcl/pin-management" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="overview">PIN Management</h1>
-
-          <DocsOpener
-            lead="PIN Management belongs to Unified External Channels. The PIN has six digits. Setup stores one security question and one answer."
-            when="Use /pin when Scan must create, change, recover, or verify a customer PIN at FCL. Partners call Scan PIN paths, not this host."
-            why="FCL is the PIN store Scan uses. Failed verify must not auto-retry. Three failures lock verify for 30 minutes."
-            how="GET questions. POST create with pin, confirm, question, and answer. Verify with the check path. Scan maps these calls behind /profile/pin."
+          <PageIntro
+            eyebrow="Unified Channels"
+            title="PIN Management"
+            lead="FCL keeps the customer PIN. The PIN has six digits. Setup stores one security question and one answer."
+            notFor={
+              <>
+                Partners call the Scan PIN paths, not this host. See <Link to="/docs/pin">transaction PIN</Link>.
+              </>
+            }
           />
 
-          <h2 id="rules">PIN rules</h2>
-          <ul className="list-disc list-inside space-y-2 mb-6">
-            <li>
-              The PIN must match the pattern of exactly six digits.
-            </li>
-            <li>Do not use a number sequence that increases by one each digit.</li>
-            <li>Do not use a number sequence that decreases by one each digit.</li>
-            <li>Do not use six identical digits.</li>
-            <li>Do not use more than three identical digits in a row.</li>
-            <li>
-              Three consecutive verify failures lock verification for 30 minutes.
-            </li>
-            <li>Do not retry a failed PIN verify automatically.</li>
-          </ul>
+          <Facts
+            items={[
+              { label: "Base URL", value: c(inventory.verification.baseUrl) },
+              { label: "Sign in", value: <>{c("X-API-KEY")} partner key. See <Link to="/fcl/unified">Unified</Link>.</> },
+              { label: "Success", value: <>The body has {c("success: true")}.</> },
+              { label: "Lock", value: "Three verify failures in a row lock verification for 30 minutes." },
+            ]}
+          />
 
-          <h2 id="flow">Setup flow</h2>
-          <ol className="list-decimal list-inside space-y-2 mb-6">
-            <li>
-              Get active questions with GET <code>/pin/security-questions</code>.
-            </li>
-            <li>
-              Show the question text to the customer. Keep the{" "}
-              <code>questionId</code>.
-            </li>
-            <li>
-              Send POST <code>/pin/create</code> with customer ID, PIN,
-              confirm PIN, question ID, and answer.
-            </li>
-            <li>
-              For later payments, send POST <code>/pin/verify</code> with
-              customer ID and PIN.
-            </li>
-          </ol>
+          <Part id="guide" label="Guide" title="Create and verify a PIN">
+            Do these steps in this order. Each step links to its call in the reference.
+          </Part>
 
-          <h3>Create example</h3>
-          <CodeBlock language="json" code={PIN_CREATE_EXAMPLE} />
-          <h3>Verify example</h3>
-          <CodeBlock language="json" code={PIN_VERIFY_EXAMPLE} />
+          <Steps>
+            <Step title="Get the security questions" call={{ method: "GET", path: "/pin/security-questions", href: "#ref-questions" }}>
+              <p>Show the question text to the customer. Keep the {c("questionId")}.</p>
+            </Step>
+            <Step title="Create the PIN" call={{ method: "POST", path: "/pin/create", href: "#ref-create" }}>
+              <p>Send the customer id, the PIN, the PIN again, the question id, and the answer.</p>
+              <p>Check the PIN against the <a href="#rules">PIN rules</a> first.</p>
+            </Step>
+            <Step title="Verify the PIN for each payment" call={{ method: "POST", path: "/pin/verify", href: "#ref-verify" }}>
+              <p>Send the customer id and the PIN.</p>
+              <p>If the verify fails, ask the customer again. Do not retry automatically.</p>
+            </Step>
+          </Steps>
 
-          <h2 id="endpoints">Endpoints</h2>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Name</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pinEndpoints.map((endpoint) => (
-                <tr key={endpoint.id}>
-                  <td>
-                    <code>{endpoint.method}</code>
-                  </td>
-                  <td>
-                    <code>{endpoint.path}</code>
-                  </td>
-                  <td>{endpoint.name}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Part id="recover" label="Guide" title="Change or recover a PIN">
+            The customer must answer the security question in both tasks.
+          </Part>
 
-          <p>
-            Recovery uses POST <code>/pin/forgot</code> and then POST{" "}
-            <code>/pin/reset</code> with the returned <code>referenceId</code>{" "}
-            and a six-digit OTP code.
-          </p>
-          <p>
-            Update uses PUT <code>/pin/update</code> after the security answer
-            is valid. The new PIN must not match any of the last five PINs.
-          </p>
+          <Steps>
+            <Step title="Change the PIN" call={{ method: "PUT", path: "/pin/update", href: "#ref-update" }}>
+              <p>Send the question id, the answer, the new PIN, and the new PIN again.</p>
+              <p>The new PIN must not match any of the last five PINs.</p>
+            </Step>
+            <Step title="Start recovery" call={{ method: "POST", path: "/pin/forgot", href: "#ref-forgot" }}>
+              <p>Use this when the customer forgot the PIN. Get the question of the customer from GET {c("/pin/security-questions/{customerId}")}.</p>
+              <p>Send the question id and the answer. Keep the {c("referenceId")} from the response.</p>
+              <p>FCL sends a one-time reset code to the registered contact of the customer.</p>
+            </Step>
+            <Step title="Reset the PIN" call={{ method: "POST", path: "/pin/reset", href: "#ref-reset" }}>
+              <p>Send the {c("referenceId")}, the six-digit reset code, the new PIN, and the new PIN again.</p>
+            </Step>
+          </Steps>
 
-          <h2 id="scan">Scan usage</h2>
+          <h3 id="rules">PIN rules</h3>
+          <SimpleTable head={["Rule", "Detail"]} rows={RULE_ROWS} />
+
+          <Part id="reference" label="Reference" title="Calls">
+            Paths are relative to the Unified base URL.
+          </Part>
+
+          <EndpointRef
+            id="ref-questions"
+            method="GET"
+            path="/pin/security-questions"
+            summary={<>Lists the active security questions. To get the question of one customer, send GET {c("/pin/security-questions/{customerId}")}.</>}
+            returns={QUESTION_RETURNS}
+            states={[{ code: "200", tone: "ok", detail: <>The body has {c("success: true")}.</> }]}
+          />
+
+          <EndpointRef
+            id="ref-create"
+            method="POST"
+            path="/pin/create"
+            summary={<>Creates the first PIN of the customer and stores the recovery answer. Scope: {c(scopeOf("/pin/create", "POST"))}.</>}
+            body={[CUSTOMER_ID, SIX("pin", "The new PIN."), SIX("confirmPin", "The same PIN again."), QUESTION_ID, ANSWER]}
+            request={PIN_CREATE_EXAMPLE}
+            states={[
+              { code: "200 or 201", tone: "ok", detail: <>FCL created the PIN. The body has {c("success: true")}.</> },
+            ]}
+          />
+
+          <EndpointRef
+            id="ref-verify"
+            method="POST"
+            path="/pin/verify"
+            summary="Checks the PIN of one customer. Do not retry a failed verify automatically."
+            body={[CUSTOMER_ID, SIX("pin", "The PIN that the customer entered.")]}
+            request={PIN_VERIFY_EXAMPLE}
+            states={[
+              { code: "200 PIN_VERIFIED", tone: "ok", detail: <>The PIN matches. The body has {c("success: true")}.</> },
+              { code: "401", tone: "failed", detail: "The PIN is wrong." },
+              { code: "Locked", tone: "failed", detail: <>Three failures in a row lock verification for 30 minutes. Scan treats HTTP 429, a code with {c("LOCK")}, or {c("data.lockedUntil")} as locked.</> },
+            ]}
+          />
+
+          <EndpointRef
+            id="ref-update"
+            method="PUT"
+            path="/pin/update"
+            summary="Changes the PIN after the customer answers the security question. The new PIN must not match any of the last five PINs."
+            body={[CUSTOMER_ID, QUESTION_ID, ANSWER, SIX("newPin", "The new PIN."), SIX("confirmPin", "The new PIN again.")]}
+            request={PIN_UPDATE_EXAMPLE}
+            states={[{ code: "200", tone: "ok", detail: <>FCL changed the PIN. The body has {c("success: true")}.</> }]}
+          />
+
+          <EndpointRef
+            id="ref-forgot"
+            method="POST"
+            path="/pin/forgot"
+            summary="Checks the security answer and sends a one-time reset code to the registered contact of the customer."
+            body={[CUSTOMER_ID, QUESTION_ID, ANSWER]}
+            returns={[
+              { name: "data.referenceId", type: "string", description: <>Send this to {c("/pin/reset")}.</> },
+              { name: "data.maskedDestination", type: "string", description: "Where FCL sent the code, with part of the value hidden." },
+              { name: "data.expiresInSeconds", type: "number", description: "The time until the code expires." },
+              { name: "data.message", type: "string", description: "A message from FCL." },
+            ]}
+            request={PIN_FORGOT_EXAMPLE}
+            states={[{ code: "200", tone: "ok", detail: <>FCL started recovery. The body has {c("success: true")}.</> }]}
+          />
+
+          <EndpointRef
+            id="ref-reset"
+            method="POST"
+            path="/pin/reset"
+            summary="Uses the recovery referenceId and the six-digit reset code to set a new PIN. It can also replace the security question."
+            body={[
+              CUSTOMER_ID,
+              { name: "referenceId", type: "string", required: true, description: <>From {c("/pin/forgot")}.</> },
+              SIX("otpCode", "The reset code that the customer received."),
+              SIX("newPin", "The new PIN."),
+              SIX("confirmPin", "The new PIN again."),
+              { name: "newSecurityQuestionId", type: "string", description: "A new question id. Send it with newSecurityAnswer." },
+              { name: "newSecurityAnswer", type: "string", description: "A new answer. Send it with newSecurityQuestionId." },
+            ]}
+            request={PIN_RESET_EXAMPLE}
+            states={[{ code: "200", tone: "ok", detail: <>FCL reset the PIN. The body has {c("success: true")}.</> }]}
+          />
+
+          <h3 className="docs-ref-group" id="ref-scan">
+            Scan paths
+          </h3>
           <p>
-            External developers call the public Scan PIN API. See{" "}
-            <Link to="/docs/pin">transaction PIN</Link>.
-          </p>
-          <p>
-            Scan maps those public paths onto these Unified PIN endpoints. Scan
-            does not keep a local PIN table.
-          </p>
-          <p>
-            See also the{" "}
-            <Link to="/fcl/unified-reference">
-              Unified endpoint reference
-            </Link>
-            .
+            External developers call the public Scan PIN API. Scan maps the {c("/profile/pin")} paths to these Unified endpoints. Scan
+            does not keep a local PIN table. See <Link to="/docs/pin">transaction PIN</Link> and the{" "}
+            <Link to="/fcl/unified-reference">Unified endpoint reference</Link>.
           </p>
         </div>
       </DocsLayout>

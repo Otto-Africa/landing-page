@@ -1,327 +1,175 @@
-import React from 'react';
-import DocsLayout from '../../layout/DocsLayout';
-import SEO from '../../components/SEO';
-import MultiLanguageCodeBlock from '../../components/MultiLanguageCodeBlock';
-import DocsOpener from '../../components/DocsOpener';
-import { getMerchantPortalUrl } from '../../utils/getMerchantPortalUrl';
-import './docs.css';
+import React from "react";
+import { Link } from "react-router-dom";
+import DocsLayout from "../../layout/DocsLayout";
+import SEO from "../../components/SEO";
+import EndpointRef from "../../components/EndpointRef";
+import { PageIntro, Facts, Part, Steps, Step, ExampleSwitcher, Note } from "../../components/docs/Guide";
+import "./docs.css";
+
+const c = (text) => <code>{text}</code>;
+const HOST = "https://api.ottoafrica.com";
+
+const FIRST_CALL = [
+  {
+    label: "cURL",
+    code: `curl "${HOST}/api/merchant/transactions?per_page=5" \\
+  -H "Authorization: Bearer $SCAN_API_KEY"`,
+  },
+  {
+    label: "JavaScript",
+    code: `const res = await fetch("${HOST}/api/merchant/transactions?per_page=5", {
+  headers: { Authorization: \`Bearer \${process.env.SCAN_API_KEY}\` },
+});
+const body = await res.json();
+console.log(body.data, body.meta);`,
+  },
+  {
+    label: "Python",
+    code: `import os, requests
+
+res = requests.get(
+    "${HOST}/api/merchant/transactions",
+    params={"per_page": 5},
+    headers={"Authorization": f"Bearer {os.environ['SCAN_API_KEY']}"},
+)
+print(res.json())`,
+  },
+];
 
 /**
- * Getting Started.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Quickstart: get a key and make the first call.
  */
 const GettingStarted = () => {
-
-
   const onThisPageItems = [
-    { href: '#overview', label: 'Overview' },
-    { href: '#when-why-how', label: 'When, why, and how' },
-    { href: '#what-you-can-do', label: 'What You Can Do' },
-    { href: '#create-api-key', label: 'Create API Key' },
-    { href: '#first-api-call', label: 'Make Your First API Call' },
-    { href: '#create-gift-card', label: 'Create Your First Gift Card' },
-    { href: '#next-steps', label: 'Next Steps' },
+    { href: "#overview", label: "Overview" },
+    { href: "#guide", label: "Make your first call" },
+    { href: "#live", label: "Go live" },
+    { href: "#next", label: "Next steps" },
+    { href: "#reference", label: "Reference" },
   ];
 
   return (
     <>
       <SEO
-        title="Getting Started - Scan Africa API Documentation"
-        description="Get started with Scan Africa API. Learn how to create API keys, make your first API call, and integrate payments, gift cards, and loyalty programs."
-        keywords="Scan API getting started, API integration guide, create API key, first API call, payment integration"
+        title="Quickstart - Scan Africa API Documentation"
+        description="Make an API key and send your first request to the Scan API."
+        keywords="Scan API getting started, create API key, first API call"
         url="https://ottoafrica.com/docs/getting-started"
       />
-      <DocsLayout
-        currentPage="/docs/getting-started"
-      
-      onThisPageItems={onThisPageItems}
-      nutshell="Create an API key in your Merchant Portal, authenticate requests with Bearer tokens, and start making API calls."
-    >
-      <div className="docs-content">
-        <h1 id="overview">Getting Started with Scan API</h1>
+      <DocsLayout currentPage="/docs/getting-started" onThisPageItems={onThisPageItems}>
+        <div className="docs-content">
+          <PageIntro
+            eyebrow="Get started"
+            title="Quickstart"
+            lead="Make an API key and send your first request. This takes about five minutes."
+          />
 
-        <DocsOpener
-          lead="This guide shows a partner how to call the Scan API for the first time. Scan is the public gateway at https://api.ottoafrica.com."
-          when="Use this page when you start a new integration. You need a Merchant Portal account and an API key before collect, loyalty, or gift card calls."
-          why="One host and one Bearer key is enough to reach Payments, Identity, Loyalty, LLM, and Accounting. You do not call provider hosts from your app."
-          how="Create an API key in the Merchant Portal. Send Authorization: Bearer YOUR_API_KEY. Start with GET /api/merchant/transactions, then create a resource such as a gift card template or a collect."
-        />
+          <Facts
+            items={[
+              { label: "You need", value: "A Scan Business account." },
+              { label: "Host", value: c(HOST) },
+              { label: "Test key", value: <>Starts with {c("sk_test_")}.</> },
+              { label: "Live key", value: <>Starts with {c("sk_live_")}.</> },
+            ]}
+          />
 
-        <h2 id="what-you-can-do">What You Can Do with Scan API</h2>
-
-        <div className="grid md:grid-cols-2 gap-6 mb-8">
-          <div className="docs-card">
-            <h3 className="text-lg font-semibold mb-2">💳 Gift Cards</h3>
-            <p className="text-gray-600">
-              Create, manage, and redeem gift cards programmatically. Perfect for e-commerce integrations
-              and customer rewards.
+          <Part id="guide" label="Guide" title="Make your first call">
+            Use a test key until your integration works.
+          </Part>
+          <Note tone="warning" title="A test key moves real money">
+            <p>
+              At this time, Scan does the same work for test and live keys. Use small amounts while you build. See <Link to="/docs/testing">Testing</Link>.
             </p>
-          </div>
+          </Note>
+          <Steps>
+            <Step title="Make a test key" call={{ method: "POST", path: "/api/merchant/api-keys", href: "#ref-create-key" }}>
+              <p>Sign in to Scan Business and make an API key. Set the environment to {c("test")}.</p>
+              <p>
+                The response has the full key in {c("plain_text_token")}. Copy it now.
+              </p>
+            </Step>
+            <Step title="Keep the key on your server">
+              <p>
+                Put the key in an environment variable, for example {c("SCAN_API_KEY")}. Do not put it in an app, a web page, or a repository.
+              </p>
+            </Step>
+            <Step title="Send a request" call={{ method: "GET", path: "/api/merchant/transactions", href: "/docs/transactions#ref-list" }}>
+              <p>
+                Send the key in the {c("Authorization")} header. This call reads the latest activity of your business.
+              </p>
+              <ExampleSwitcher examples={FIRST_CALL} language="bash" />
+            </Step>
+            <Step title="Read the response">
+              <p>
+                A {c("200")} response has {c("data")} and {c("meta")}. A {c("401")} response means that Scan did not accept the key.
+              </p>
+              <p>
+                See <Link to="/docs/error-handling">Error handling</Link> for the other codes.
+              </p>
+            </Step>
+          </Steps>
 
-          <div className="docs-card">
-            <h3 className="text-lg font-semibold mb-2">💰 Payments</h3>
-            <p className="text-gray-600">
-              Collect invoices and pay out to wallets or bank accounts through Scan.
-            </p>
-          </div>
+          <h2 id="live">Go live</h2>
+          <ol>
+            <li>Make a key with the environment {c("live")}.</li>
+            <li>Put the live key in place of the test key. The host does not change.</li>
+            <li>Set your production URL in <Link to="/docs/webhooks">Webhooks</Link>.</li>
+            <li>Retry calls that fail as <Link to="/docs/error-handling">Error handling</Link> tells you.</li>
+          </ol>
 
-          <div className="docs-card">
-            <h3 className="text-lg font-semibold mb-2">🎯 Loyalty Programs</h3>
-            <p className="text-gray-600">
-              Build and manage customer loyalty programs with points, rewards, and comprehensive analytics.
-            </p>
-          </div>
+          <h2 id="next">Next steps</h2>
+          <ul>
+            <li><Link to="/docs/transfers">Send money</Link></li>
+            <li><Link to="/docs/payments">Collect a payment</Link></li>
+            <li><Link to="/docs/testing">Test without real money</Link></li>
+          </ul>
 
-          <div className="docs-card">
-            <h3 className="text-lg font-semibold mb-2">👥 User Management</h3>
-            <p className="text-gray-600">
-              Manage staff users, roles, and permissions across your business locations programmatically.
-            </p>
-          </div>
-
-          <div className="docs-card">
-            <h3 className="text-lg font-semibold mb-2">📱 QR Codes</h3>
-            <p className="text-gray-600">
-              Generate QR codes for payments and manage static QR codes for your business.
-            </p>
-          </div>
-
-          <div className="docs-card">
-            <h3 className="text-lg font-semibold mb-2">💵 Settlements</h3>
-            <p className="text-gray-600">
-              Access settlement history, balances, and upcoming settlements for financial reconciliation.
-            </p>
-          </div>
-        </div>
-
-        <h2 id="create-api-key">Step 1: Create Your API Key</h2>
-
-        <p>
-          Before you can start using the API, you need to create an API key with the appropriate permissions.
-          API keys are managed through your Merchant Portal.
-        </p>
-
-        <ol className="list-decimal list-inside space-y-2 mb-6">
-          <li>Log in to your <a href={getMerchantPortalUrl()} className="text-scan-blue hover:underline">Merchant Portal</a></li>
-          <li>Navigate to <strong>Settings → API</strong></li>
-          <li>Click <strong>"Create API Key"</strong></li>
-          <li>Give your key a descriptive name (e.g., "Production E-commerce Integration")</li>
-          <li>Select the permissions your integration needs (scopes)</li>
-          <li>Click <strong>"Create API Key"</strong></li>
-          <li><strong>Important:</strong> Copy and securely store your API key - you won't be able to see it again!</li>
-        </ol>
-
-        <div className="docs-alert warning">
-          <strong>Security Note:</strong> Keep your API keys secure and never expose them in client-side code or public repositories.
-          Always use environment variables to store API keys.
-        </div>
-
-        <h2 id="first-api-call">Step 2: Make Your First API Call</h2>
-
-        <p>
-          Let's test your API key by making a simple request to verify it's working.
-          We'll check your merchant account information.
-        </p>
-
-        <MultiLanguageCodeBlock
-          requestMethod="GET"
-          requestUrl="/api/merchant/transactions"
-          examples={{
-            curl: `curl -X GET "https://api.ottoafrica.com/api/merchant/transactions" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  -H "Content-Type: application/json"`,
-            javascript: `const response = await fetch('https://api.ottoafrica.com/api/merchant/transactions', {
-  method: 'GET',
-  headers: {
-    'Authorization': 'Bearer YOUR_API_KEY',
-    'Content-Type': 'application/json'
+          <Part id="reference" label="Reference" title="Calls">
+            Make keys while you are signed in to Scan Business.
+          </Part>
+          <EndpointRef
+            id="ref-create-key"
+            method="POST"
+            path="/api/merchant/api-keys"
+            summary="Makes an API key for the signed-in business user."
+            body={[
+              { name: "name", type: "string", required: true, description: "A name to find the key later. 1 to 255 characters." },
+              { name: "environment", type: "string", description: <>{c("test")} (default) or {c("live")}.</> },
+            ]}
+            returns={[
+              { name: "id", type: "integer", description: "The id of the key." },
+              { name: "token_prefix", type: "string", description: <>{c("sk_test_")} or {c("sk_live_")}.</> },
+              { name: "plain_text_token", type: "string", description: "The full key. Send it as the Bearer token." },
+            ]}
+            request={`{ "name": "Web shop", "environment": "test" }`}
+            response={`{
+  "status": 201,
+  "message": "API key generated",
+  "data": {
+    "id": 42,
+    "name": "Web shop",
+    "environment": "test",
+    "created_at": "2026-04-02T10:00:00.000Z",
+    "token_prefix": "sk_test_",
+    "plain_text_token": "sk_test_42|<secret>"
   }
-});
-
-const data = await response.json();
-console.log(data);`,
-            python: `import requests
-
-response = requests.get(
-    'https://api.ottoafrica.com/api/merchant/transactions',
-    headers={
-        'Authorization': 'Bearer YOUR_API_KEY',
-        'Content-Type': 'application/json'
-    }
-)
-
-data = response.json()
-print(data)`
-          }}
-                />
-
-        <p>
-          Replace <code>YOUR_API_KEY</code> with the API key you created in Step 1.
-          You should receive a JSON response with your recent transactions.
-        </p>
-
-        <h2 id="create-gift-card">Step 3: Create Your First Gift Card</h2>
-
-        <div className="docs-alert warning">
-          <strong>Currency Note:</strong> All currency values are stored in Pesewas (1 GHS = 100 Pesewas).
+}`}
+            states={[
+              { code: "201", tone: "ok", detail: "Scan made the key and sent a security notice to the account." },
+              { code: "VALIDATION_ERROR", tone: "error", detail: "name is empty or too long, or environment is not test or live." },
+            ]}
+          />
+          <EndpointRef
+            method="GET"
+            path="/api/merchant/api-keys"
+            summary="Lists the API keys of the signed-in business user."
+            states={[{ code: "200", tone: "ok", detail: "data is the list." }]}
+          />
+          <Note tone="warning">
+            <p>Scan sends {c("plain_text_token")} in the create response only. Keep it safe.</p>
+          </Note>
         </div>
-
-        <p>
-          Create a gift card. <code>title</code> and at least one{" "}
-          <code>color_codes</code> entry are required. Amounts in{" "}
-          <code>denominations</code> are GHS, not pesewas. <code>status</code>{" "}
-          <code>DRAFT</code> keeps the first card from going live.
-        </p>
-
-        <MultiLanguageCodeBlock
-          requestMethod="POST"
-          requestUrl="/api/merchant/giftcards/create"
-          examples={{
-            curl: `curl -X POST "https://api.ottoafrica.com/api/merchant/giftcards/create" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "title": "Welcome",
-    "color_codes": ["#F24F4E"],
-    "status": "DRAFT",
-    "denominations": [25, 50, 100],
-    "certificate_type": "STANDARD"
-  }'`,
-            javascript: `const response = await fetch('https://api.ottoafrica.com/api/merchant/giftcards/create', {
-  method: 'POST',
-  headers: {
-    'Authorization': 'Bearer YOUR_API_KEY',
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    title: 'Welcome',
-    color_codes: ['#F24F4E'],
-    status: 'DRAFT',
-    denominations: [25, 50, 100],
-    certificate_type: 'STANDARD'
-  })
-});
-
-const data = await response.json();
-console.log(data);`,
-            python: `import requests
-
-response = requests.post(
-    'https://api.ottoafrica.com/api/merchant/giftcards/create',
-    headers={
-        'Authorization': 'Bearer YOUR_API_KEY',
-        'Content-Type': 'application/json'
-    },
-    json={
-        'title': 'Welcome',
-        'color_codes': ['#F24F4E'],
-        'status': 'DRAFT',
-        'denominations': [25, 50, 100],
-        'certificate_type': 'STANDARD'
-    }
-)
-
-data = response.json()
-print(data)`
-          }}
-                />
-
-        <div className="docs-alert info">
-          <strong>Expected Response:</strong> A successful create returns the new gift card, including its id.
-        </div>
-
-        <h2>Step 4: Handle Webhooks (Optional)</h2>
-
-        <p>
-          For real-time integrations, set up webhooks to receive notifications when events occur.
-          This is especially useful for transaction updates and gift card redemptions.
-        </p>
-
-        <p>
-          To set up webhooks:
-        </p>
-
-        <ol className="list-decimal list-inside space-y-2 mb-6">
-          <li>Go to <strong>Settings → API → Webhooks</strong> in your Merchant Portal</li>
-          <li>Click <strong>"Add Webhook"</strong></li>
-          <li>Enter your endpoint URL (must be HTTPS)</li>
-          <li>Select events you want to receive (e.g., <code>transaction.completed</code>, <code>giftcard.redeemed</code>)</li>
-          <li>Test the webhook to ensure it's working</li>
-        </ol>
-
-        <p>
-          Learn more about webhooks in our <a href="/docs/webhooks" className="text-scan-blue hover:underline">Webhooks guide</a>.
-        </p>
-
-        <h2>Step 5: Go Live</h2>
-
-        <p>
-          Once you've tested your integration with test API keys:
-        </p>
-
-        <ul className="list-disc list-inside space-y-2 mb-6">
-          <li>Replace test API keys (starting with <code>sk_test_</code>) with live keys (starting with <code>sk_live_</code>)</li>
-          <li>The API endpoint remains the same: <code>https://api.ottoafrica.com</code></li>
-          <li>Update webhook URLs to production endpoints</li>
-          <li>Implement proper error handling and retries</li>
-          <li>Monitor your API usage in the Merchant Portal</li>
-          <li>Set up alerting for any issues</li>
-        </ul>
-
-        <h2 id="next-steps">Next Steps</h2>
-
-        <p>
-          Now that you have the basics working, explore our detailed guides for specific features:
-        </p>
-
-        <div className="grid md:grid-cols-2 gap-4 mb-8">
-          <a href="/docs/payments" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
-            <h3 className="font-semibold mb-2">Payments</h3>
-            <p className="text-sm text-gray-600">Collect invoices and send payouts through Scan</p>
-          </a>
-
-          <a href="/docs/identity" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
-            <h3 className="font-semibold mb-2">Identity</h3>
-            <p className="text-sm text-gray-600">Login, API keys, PIN, and sessions</p>
-          </a>
-
-          <a href="/docs/transfers" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
-            <h3 className="font-semibold mb-2">Transfers</h3>
-            <p className="text-sm text-gray-600">Quote, PIN, and submit on the money-flow API</p>
-          </a>
-
-          <a href="/docs/loyalty" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
-            <h3 className="font-semibold mb-2">Loyalty Management</h3>
-            <p className="text-sm text-gray-600">Programs, clubs, levels, and vouchers</p>
-          </a>
-
-          <a href="/docs/gift-cards" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
-            <h3 className="font-semibold mb-2">Gift cards</h3>
-            <p className="text-sm text-gray-600">Design, occasion, and what happens to sold cards</p>
-          </a>
-
-          <a href="/docs/promotions" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
-            <h3 className="font-semibold mb-2">Promotions</h3>
-            <p className="text-sm text-gray-600">Discounts and the programs desk</p>
-          </a>
-
-          <a href="/docs/llm" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
-            <h3 className="font-semibold mb-2">LLM Conversations</h3>
-            <p className="text-sm text-gray-600">CosmoLLM chat, cases, and actions</p>
-          </a>
-
-          <a href="/docs/accounting" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
-            <h3 className="font-semibold mb-2">Accounting</h3>
-            <p className="text-sm text-gray-600">Sales, bills, tax, and reconcile</p>
-          </a>
-        </div>
-
-        <div className="docs-alert success">
-          <strong>Need Help?</strong> Check out our <a href="/docs/support" className="underline">Support page</a> or
-          visit the <a href="https://api.ottoafrica.com/api/docs" className="underline" target="_blank" rel="noopener noreferrer">API Reference</a> for detailed documentation.
-        </div>
-      </div>
-    </DocsLayout>
+      </DocsLayout>
     </>
   );
 };

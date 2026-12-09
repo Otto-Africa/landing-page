@@ -2,23 +2,45 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../../layout/DocsLayout";
 import SEO from "../../../components/SEO";
-import DocsOpener from "../../../components/DocsOpener";
-import CodeBlock from "../../../components/CodeBlock";
+import EndpointRef from "../../../components/EndpointRef";
+import { PageIntro, Facts, Part, Steps, Step, SimpleTable, ExampleSwitcher } from "../../../components/docs/Guide";
 import {
+  getEndpoint,
   WEBHOOK_FAILED_EXAMPLE,
   WEBHOOK_PAYLOAD_EXAMPLE,
 } from "../../../data/fcl/endpoints";
 import "../docs.css";
 
+const c = (text) => <code>{text}</code>;
+
+const SET = getEndpoint("set-callback-url");
+const GET = getEndpoint("get-callback-url");
+
+const API_KEY_HEADER = {
+  name: "X-Api-Key",
+  type: "string",
+  required: true,
+  description: "The merchant API key.",
+};
+
+const STATUS_ROWS = [
+  [c("PENDING"), "The transaction is not final."],
+  [c("SUCCESS"), "The transaction completed. Mark the order as paid."],
+  [c("FAILED"), "The transaction failed. Do not mark the order as paid."],
+];
+
 /**
- * Payment Gateway webhooks (STE).
+ * Payment Gateway webhooks.
  */
 const GatewayWebhooks = () => {
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
-    { href: "#url", label: "Which URL is used" },
-    { href: "#payload", label: "Payload" },
-    { href: "#status", label: "Status values" },
+    { href: "#guide", label: "Receive the final status" },
+    { href: "#status", label: "Status values", depth: 2 },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-set", label: "Set the callback URL", depth: 2 },
+    { href: "#ref-get", label: "Read the callback URL", depth: 2 },
+    { href: "#ref-payload", label: "Webhook payload", depth: 2 },
   ];
 
   return (
@@ -30,96 +52,129 @@ const GatewayWebhooks = () => {
         keywords="FCL webhook, callbackUrl, payment status"
         url="https://ottoafrica.com/fcl/gateway-webhooks"
       />
-      <DocsLayout
-        currentPage="/fcl/gateway-webhooks"
-        onThisPageItems={onThisPageItems}
-        nutshell="Register a default callback URL or pass callbackUrl on create. Treat the webhook as the primary SUCCESS signal."
-      >
+      <DocsLayout currentPage="/fcl/gateway-webhooks" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="overview">Payment Gateway webhooks</h1>
-
-          <DocsOpener
-            lead="Gateway posts JSON to a callback URL when a transaction reaches SUCCESS or FAILED. That callback is the primary success signal."
-            when="Use this page when Scan must trust rail completion. Polls can stay PENDING while the webhook holds the real result."
-            why="Create HTTP 200 is only accepted. Without the webhook, Scan cannot mark collect paid on the rail."
-            how="Register a default callback or pass callbackUrl on create. Verify the post. Then poll status as backup."
+          <PageIntro
+            eyebrow="Payment Gateway"
+            title="Payment Gateway webhooks"
+            lead="The gateway posts JSON to a callback URL when a transaction reaches SUCCESS or FAILED. That callback is the primary success signal."
+            notFor={
+              <>
+                For the create calls, see the <Link to="/fcl/gateway-reference">endpoint reference</Link>.
+              </>
+            }
           />
 
-          <h2 id="url">Which URL is used</h2>
-          <ol className="list-decimal list-inside space-y-2 mb-6">
-            <li>
-              Register a default once with PUT{" "}
-              <code>/api/v1/merchants/callback-url</code>.
-            </li>
-            <li>
-              Pass <code>callbackUrl</code> on one create to override the
-              default for that transaction.
-            </li>
-          </ol>
-          <p>
-            The per-request URL wins. Clear the default with JSON{" "}
-            <code>null</code>. An empty string is rejected. The URL must match{" "}
-            <code>^https?://.+</code>.
-          </p>
+          <Facts
+            items={[
+              { label: "Which URL", value: <>The {c("callbackUrl")} on the create wins. Else the registered default.</> },
+              { label: "URL format", value: <>Must match {c("^https?://.+")}.</> },
+              { label: "Delivery", value: "One attempt. No retry." },
+              { label: "Create HTTP 200", value: "Accepted only. Not paid." },
+            ]}
+          />
 
-          <div className="docs-alert warning">
-            <strong>CAUTION:</strong> Delivery is one attempt with no retry.
-            Also poll status as a backup. Do not treat status alone as final
-            when a callback URL is set.
-          </div>
+          <Part id="guide" label="Guide" title="Receive the final status">
+            Without the webhook, Scan cannot mark a collection as paid on the rail.
+          </Part>
 
-          <h2 id="payload">Payload</h2>
-          <p>
-            <code>network</code> is null for a card checkout session.{" "}
-            <code>msisdn</code> is the customer wallet for collection or
-            disbursement, a bank account number for bank transfer, and null for
-            card checkout.
-          </p>
-          <p>
-            <code>reason</code> is null on SUCCESS. On FAILED,{" "}
-            <code>reason</code> is a human-readable explanation.
-          </p>
-          <CodeBlock language="json" code={WEBHOOK_PAYLOAD_EXAMPLE} />
-          <h3>Failed example</h3>
-          <CodeBlock language="json" code={WEBHOOK_FAILED_EXAMPLE} />
+          <Steps>
+            <Step title="Register a default URL" call={{ method: "PUT", path: SET.path, href: "#ref-set" }}>
+              <p>Do this one time. Creates that do not send {c("callbackUrl")} use this URL.</p>
+              <p>To clear the URL, send JSON {c("null")}. The gateway rejects an empty string.</p>
+            </Step>
+            <Step title="Override the URL for one transaction" optional>
+              <p>Send {c("callbackUrl")} on the create. This URL wins for that transaction.</p>
+            </Step>
+            <Step title="Handle the post" call={{ method: "POST", path: "{callbackUrl}", href: "#ref-payload" }}>
+              <p>Find the transaction by {c("providerRef")} or {c("merchantReference")}.</p>
+              <p>Mark the order as paid only on {c("SUCCESS")}.</p>
+            </Step>
+            <Step title="Read the status as a backup">
+              <p>
+                The gateway does not retry the callback. Read the status with {c("providerRef")} as a backup. See the{" "}
+                <Link to="/fcl/gateway-reference">endpoint reference</Link>.
+              </p>
+              <p>When you set a callback URL, do not treat the status read alone as final.</p>
+            </Step>
+          </Steps>
 
-          <h2 id="status">Status values</h2>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>status</th>
-                <th>Meaning</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>PENDING</code>
-                </td>
-                <td>The transaction is not final.</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>SUCCESS</code>
-                </td>
-                <td>The transaction completed. Mark the order as paid.</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>FAILED</code>
-                </td>
-                <td>The transaction failed. Do not mark the order as paid.</td>
-              </tr>
-            </tbody>
-          </table>
+          <h3 id="status">Status values</h3>
+          <SimpleTable head={["status", "Meaning"]} rows={STATUS_ROWS} />
 
-          <p>
-            Endpoint details:{" "}
-            <Link to="/fcl/gateway/api/set-callback-url">
-              set callback URL
-            </Link>
-            .
-          </p>
+          <Part id="reference" label="Reference" title="Calls and payload">
+            What each call takes and what the gateway sends.
+          </Part>
+
+          <EndpointRef
+            id="ref-set"
+            method="PUT"
+            path={SET.path}
+            summary={<>Registers the default webhook URL. Collection, disbursement, and checkout creates that do not send {c("callbackUrl")} use this URL.</>}
+            headers={[API_KEY_HEADER, { name: "Content-Type", type: "string", required: true, description: c("application/json") }]}
+            body={[
+              { name: "callbackUrl", type: "string", description: <>Must match {c("^https?://.+")}. Send JSON {c("null")} to clear it. An empty string fails.</> },
+            ]}
+            returns={[
+              { name: "merchantId", type: "string", description: "The merchant UUID." },
+              { name: "callbackUrl", type: "string", description: <>The registered URL, or {c("null")}.</> },
+            ]}
+            request={SET.requestBody}
+            response={SET.responseExample}
+            states={[
+              { code: "200", tone: "ok", detail: "The gateway saved the URL." },
+              { code: "401 UNAUTHORIZED", tone: "error", detail: <>The {c("X-Api-Key")} is missing or not valid.</> },
+              { code: "500 INTERNAL_ERROR", tone: "error", detail: <>Observed when {c("callbackUrl")} is an empty string. Send {c("null")} instead.</> },
+            ]}
+          />
+
+          <EndpointRef
+            id="ref-get"
+            method="GET"
+            path={GET.path}
+            summary={<>Returns the merchant UUID and the registered default {c("callbackUrl")}. The value is {c("null")} when the merchant has no URL.</>}
+            headers={[API_KEY_HEADER]}
+            returns={[
+              { name: "merchantId", type: "string", description: "The merchant UUID." },
+              { name: "callbackUrl", type: "string", description: <>The registered URL, or {c("null")}.</> },
+            ]}
+            response={GET.responseExample}
+            states={[
+              { code: "200", tone: "ok", detail: "The gateway returned the URL." },
+              { code: "401 UNAUTHORIZED", tone: "error", detail: <>The {c("X-Api-Key")} is missing or not valid. Bearer tokens do not work.</> },
+            ]}
+          />
+
+          <EndpointRef
+            id="ref-payload"
+            method="POST"
+            path="{callbackUrl}"
+            summary="The gateway sends this JSON to your URL when a transaction reaches SUCCESS or FAILED."
+            body={[
+              { name: "providerRef", type: "string", description: "The gateway reference from the create response." },
+              { name: "merchantReference", type: "string", description: <>The {c("reference")} that you sent on the create.</> },
+              { name: "type", type: "string", description: <>The transaction type, for example {c("COLLECTION")} or {c("DISBURSEMENT")}.</> },
+              { name: "network", type: "string", description: <>The wallet network. {c("null")} for a card checkout session.</> },
+              { name: "msisdn", type: "string", description: <>The customer wallet for a collection or disbursement. The bank account number for a bank transfer. {c("null")} for card checkout.</> },
+              { name: "status", type: "string", description: <>{c("SUCCESS")} or {c("FAILED")}.</> },
+              { name: "amount", type: "string", description: "The amount in GHS as a decimal string." },
+              { name: "currency", type: "string", description: c("GHS") },
+              { name: "reason", type: "string", description: <>{c("null")} on {c("SUCCESS")}. On {c("FAILED")}, an explanation that a person can read.</> },
+              { name: "updatedAt", type: "string", description: "The time of the status change. ISO 8601." },
+            ]}
+            states={[
+              { code: "SUCCESS", tone: "ok", detail: "Mark the order as paid." },
+              { code: "FAILED", tone: "failed", detail: <>Do not mark the order as paid. Read {c("reason")}.</> },
+            ]}
+          />
+
+          <p>Pick a status to see its payload.</p>
+          <ExampleSwitcher
+            examples={[
+              { label: "SUCCESS", code: WEBHOOK_PAYLOAD_EXAMPLE },
+              { label: "FAILED", code: WEBHOOK_FAILED_EXAMPLE },
+            ]}
+          />
         </div>
       </DocsLayout>
     </>

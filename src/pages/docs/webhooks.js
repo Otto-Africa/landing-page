@@ -1,184 +1,17 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
 import CodeBlock from "../../components/CodeBlock";
-import DocsOpener from "../../components/DocsOpener";
+import EndpointRef from "../../components/EndpointRef";
+import { PageIntro, Facts, Part, Steps, Step, SimpleTable, Note } from "../../components/docs/Guide";
 import "./docs.css";
 
-/**
- * Webhooks.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
- */
-const Webhooks = () => {
-  const onThisPageItems = [
-    { href: "#overview", label: "Overview" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#configure", label: "Configure Webhooks" },
-    { href: "#events", label: "Available Events" },
-    { href: "#payload", label: "Webhook Payload" },
-    { href: "#security", label: "Security & Verification" },
-    { href: "#retries", label: "Retries & Delivery" },
-    { href: "#testing", label: "Testing" },
-  ];
+const c = (text) => <code>{text}</code>;
+const WH = "/api/merchant/webhooks";
 
-  return (
-    <>
-      <SEO
-        title="Webhooks - Scan Africa API Documentation"
-        description="Configure merchant webhooks for collect.paid and payment events. Learn about delivery retries, signature verification, and testing."
-        keywords="Scan webhooks, collect.paid, webhook configuration, webhook events, payment webhooks, real-time notifications"
-        url="https://ottoafrica.com/docs/webhooks"
-      />
-      <DocsLayout
-        currentPage="/docs/webhooks"
-        onThisPageItems={onThisPageItems}
-        nutshell="Scan records every collect settlement and POSTs collect.paid to your endpoint when configured, with up to three delivery attempts and full HTTP status logging."
-      >
-        <div className="docs-content">
-          <h1 id="overview">Webhooks</h1>
-
-          <DocsOpener
-            lead="A webhook is a signed HTTP POST from Scan to your HTTPS URL when an event occurs. The primary payment event is collect.paid."
-            when="Use webhooks when your server must react as soon as a collect settles, without polling every few seconds. Still poll as a backup if you cannot miss a delivery."
-            why="Scan records every settlement. If you register an endpoint, Scan posts collect.paid up to three times and logs HTTP status. That is how your ledger stays in sync with Scan."
-            how="Register a URL in the merchant app or POST /api/merchant/webhooks. Store the signing secret. Verify the signature on each POST. Return HTTP 2xx quickly. Read the payload for the collect ID and status."
-          />
-
-          <p>
-            Scan sends a signed HTTP POST to your endpoint. Configure the URL
-            below.
-          </p>
-
-          <div className="docs-alert info">
-            <strong>Always recorded:</strong> Every successful collect
-            settlement triggers a <code>collect.paid</code> webhook dispatch for
-            your business, even if you have not configured a URL yet. Scan
-            stores an audit row with status <code>unconfigured</code> until you
-            add an endpoint in the merchant app or via API.
-          </div>
-
-          <h2 id="configure">Configure Webhooks</h2>
-
-          <p>
-            Set up your webhook endpoint in the Scan Merchant app or via API.
-          </p>
-
-          <h3>Via Merchant App</h3>
-
-          <ol className="list-decimal list-inside space-y-2 mb-6">
-            <li>
-              Open <strong>Profile → Webhooks</strong> in the Scan Merchant app
-            </li>
-            <li>
-              Enter your HTTPS endpoint URL ( <code>http://localhost</code> is
-              allowed in development )
-            </li>
-            <li>
-              Save — Scan subscribes you to default Collect &amp; Pay events
-              automatically
-            </li>
-            <li>
-              Copy the webhook secret shown after save and use it to verify
-              signatures
-            </li>
-          </ol>
-
-          <h3>Via API — primary webhook</h3>
-
-          <div className="api-endpoint">
-            <span className="method put">PUT</span>
-            <strong>/api/merchant/webhooks/primary</strong>
-            <br />
-            <span className="description">
-              Set or update your primary webhook URL and events
-            </span>
-          </div>
-
-          <CodeBlock
-            language="bash"
-            code={`curl -X PUT "https://api.ottoafrica.com/api/merchant/webhooks/primary" \\
-  -H "Authorization: Bearer your_merchant_token" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "url": "https://your-app.com/webhooks/scan",
-    "events": ["collect.paid", "collect.created", "payment.completed"],
-    "is_active": true
-  }'`}
-          />
-
-          <p className="text-sm text-gray-600 mb-6">
-            You can also list endpoints with{" "}
-            <code>GET /api/merchant/webhooks</code> or create additional
-            endpoints with <code>POST /api/merchant/webhooks</code>.
-          </p>
-
-          <h2 id="events">Available Events</h2>
-
-          <p>
-            Collect &amp; Pay merchants should subscribe to at least these
-            events:
-          </p>
-
-          <div className="grid md:grid-cols-2 gap-6 mb-6">
-            <div className="bg-white p-6 rounded-lg border border-gray-200">
-              <h4 className="font-semibold text-gray-900 mb-2">collect.paid</h4>
-              <p className="text-gray-600 text-sm">
-                Fired when an invoice collect intent settles (bank transfer,
-                MoMo, or Scan Wallet inbound). This is the main event for
-                payment confirmation.
-              </p>
-            </div>
-            <div className="bg-white p-6 rounded-lg border border-gray-200">
-              <h4 className="font-semibold text-gray-900 mb-2">
-                collect.created
-              </h4>
-              <p className="text-gray-600 text-sm">
-                Fired when a new Collect invoice is created and payment rails
-                are provisioned.
-              </p>
-            </div>
-            <div className="bg-white p-6 rounded-lg border border-gray-200">
-              <h4 className="font-semibold text-gray-900 mb-2">
-                payment.completed
-              </h4>
-              <p className="text-gray-600 text-sm">
-                General payment completion event for supported payment flows.
-              </p>
-            </div>
-          </div>
-
-          <p className="text-sm text-gray-600">
-            Gift card, loyalty, and legacy payment events may also be available
-            depending on your Scan products. If you omit an <code>events</code>{" "}
-            array when configuring a webhook, Scan defaults to all Collect &amp;
-            Pay events above.
-          </p>
-
-          <h2 id="payload">Webhook Payload</h2>
-
-          <p>
-            All outbound merchant webhooks use the same envelope. Sign and
-            verify the raw JSON body string — not a re-parsed object.
-          </p>
-
-          <h3>Headers</h3>
-
-          <CodeBlock
-            language="http"
-            code={`X-Scan-Signature: sha256=abc123...
-X-Scan-Event: collect.paid
-Content-Type: application/json
-User-Agent: Scan-Webhooks/1.0`}
-          />
-
-          <h3>
-            Example <code>collect.paid</code> payload
-          </h3>
-
-          <CodeBlock
-            language="json"
-            code={`{
-  "id": "evt_1718865416000",
+const PAYLOAD = `{
+  "id": "evt_6ba7b810-9dad-11d1-80b4-00c04fd430c8",
   "type": "collect.paid",
   "created_at": "2026-06-20T04:36:56.000Z",
   "data": {
@@ -188,183 +21,194 @@ User-Agent: Scan-Webhooks/1.0`}
     "currency": "GHS",
     "invoice_number": "INV-02ac3519a1"
   }
-}`}
-          />
+}`;
 
-          <p className="text-sm text-gray-600">
-            Amounts are in minor units (pesewas for GHS). Divide by 100 for
-            display.
-          </p>
+const VERIFY = `const crypto = require("crypto");
 
-          <h2 id="security">Security & Verification</h2>
+// rawBody is the request body as Scan sent it, before JSON.parse.
+function verifyScanSignature(rawBody, signatureHeader, secret) {
+  const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+  const provided = String(signatureHeader || "").replace(/^sha256=/, "");
+  if (provided.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(provided));
+}`;
 
-          <p>
-            Verify webhook authenticity using the <code>X-Scan-Signature</code>{" "}
-            header and your webhook secret.
-          </p>
+const HEADERS = `Content-Type: application/json
+User-Agent: Scan-Webhooks/1.0
+X-Scan-Event: collect.paid
+X-Scan-Signature: sha256=<hex HMAC of the body>`;
 
-          <CodeBlock
-            language="javascript"
-            showLineNumbers={true}
-            code={`const crypto = require('crypto');
+const EVENT_ROWS = [
+  [c("collect.paid"), "A collect is paid by bank transfer, MoMo, or Scan wallet.", "Yes"],
+  [c("collect.created"), "A collect is created.", "Not at this time"],
+  [c("payment.completed"), "A payment is complete.", "Not at this time"],
+];
+
+const DELIVERY_ROWS = [
+  [c("pending"), "Scan queued the delivery."],
+  [c("processing"), "Scan is sending the delivery."],
+  [c("retrying"), "An attempt failed. Scan tries again after 5 minutes."],
+  [c("success"), <>Your endpoint returned {c("2xx")}.</>],
+  [c("failed"), <>Three attempts failed or did not return {c("2xx")}.</>],
+  [c("unconfigured"), "The business has no endpoint. Scan recorded the event only."],
+];
 
 /**
- * Verify Webhook Signature.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Webhooks: signed POSTs from Scan to the endpoint of a business.
  */
-function verifyWebhookSignature(rawBody, signatureHeader, secret) {
-  const expected = crypto
-    .createHmac('sha256', secret)
-    .update(rawBody)
-    .digest('hex');
+const Webhooks = () => {
+  const onThisPageItems = [
+    { href: "#overview", label: "Overview" },
+    { href: "#guide", label: "Receive payment events" },
+    { href: "#events", label: "Events", depth: 2 },
+    { href: "#delivery", label: "Delivery and retries", depth: 2 },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-event", label: "The event", depth: 2 },
+    { href: "#ref-config", label: "Endpoint calls", depth: 2 },
+  ];
 
-  const provided = String(signatureHeader || '').replace(/^sha256=/, '');
-
-  return crypto.timingSafeEqual(
-    Buffer.from(expected),
-    Buffer.from(provided),
-  );
-}`}
+  return (
+    <>
+      <SEO
+        title="Webhooks - Scan Africa Documentation"
+        description="Receive signed collect.paid events from Scan. Set the endpoint, check the signature, and handle retries."
+        keywords="Scan webhooks, collect.paid, webhook signature, payment webhooks"
+        url="https://ottoafrica.com/docs/webhooks"
+      />
+      <DocsLayout currentPage="/docs/webhooks" onThisPageItems={onThisPageItems}>
+        <div className="docs-content">
+          <PageIntro
+            eyebrow="Payments"
+            title="Webhooks"
+            lead="Scan sends a signed POST to your HTTPS endpoint when a collect is paid. Use it to update your records without polling."
+            notFor={<>For history, use <Link to="/docs/transactions">Transactions</Link>. If you must not miss a payment, also read the collect.</>}
           />
 
-          <div className="docs-alert warning">
-            <strong>Security best practices:</strong>
-            <ul className="list-disc list-inside mt-2 space-y-1">
-              <li>Always verify signatures against the raw request body</li>
-              <li>Use HTTPS endpoints in production</li>
-              <li>
-                Respond with <code>2xx</code> within 15 seconds
-              </li>
-              <li>
-                Handle duplicate <code>collect.paid</code> events idempotently
-                (settlements are idempotent on Scan&apos;s side too)
-              </li>
-            </ul>
-          </div>
-
-          <h2 id="retries">Retries & Delivery</h2>
-
-          <p>
-            When your endpoint URL is configured and active, Scan delivers
-            webhooks with up to <strong>three attempts</strong> per event:
-          </p>
-
-          <ul className="list-disc list-inside space-y-2 mb-6">
-            <li>
-              <strong>Attempt 1:</strong> Immediate
-            </li>
-            <li>
-              <strong>Attempt 2:</strong> After ~750 ms
-            </li>
-            <li>
-              <strong>Attempt 3:</strong> After ~2 s (from attempt 1)
-            </li>
-          </ul>
-
-          <p>
-            Each attempt records the HTTP status code returned by your server —{" "}
-            <code>200</code>, <code>400</code>, <code>401</code>,{" "}
-            <code>500</code>, and so on — in the delivery audit log. Network
-            errors are recorded with a null status code.
-          </p>
-
-          <CodeBlock
-            language="json"
-            code={`{
-  "attempts": [
-    { "attempt": 1, "status_code": 500, "ok": false, "response": "Internal Server Error" },
-    { "attempt": 2, "status_code": 500, "ok": false, "response": "Internal Server Error" },
-    { "attempt": 3, "status_code": 200, "ok": true, "response": "{\\"received\\":true}" }
-  ]
-}`}
+          <Facts
+            items={[
+              { label: "Event", value: c("collect.paid") },
+              { label: "Signature", value: <>HMAC-SHA256 of the raw body in {c("X-Scan-Signature")}.</> },
+              { label: "Timeout", value: <>Return {c("2xx")} in 15 seconds or less.</> },
+              { label: "Attempts", value: "3 for each event, 5 minutes apart." },
+            ]}
           />
 
-          <h3>Delivery statuses</h3>
+          <Part id="guide" label="Guide" title="Receive payment events">
+            Set an endpoint, keep the secret, and check each POST.
+          </Part>
+          <Steps>
+            <Step title="Set your endpoint" call={{ method: "PUT", path: `${WH}/primary`, href: "#ref-primary" }}>
+              <p>
+                Send an HTTPS URL. You can also set it in the Scan Business app under Profile, then Webhooks.
+              </p>
+              <p>With no {c("events")}, Scan sends every event.</p>
+            </Step>
+            <Step title="Keep the secret">
+              <p>Keep the signing secret on your server. Do not put it in an app or a web page.</p>
+            </Step>
+            <Step title="Check the signature">
+              <p>
+                Make an HMAC-SHA256 of the raw body with the secret. Compare it with {c("X-Scan-Signature")}. Refuse the POST when they are different.
+              </p>
+              <CodeBlock code={VERIFY} language="javascript" label="Node.js" />
+            </Step>
+            <Step title="Return 2xx and do the work">
+              <p>
+                Return {c("2xx")} quickly. Use {c("id")} to ignore an event that you received before.
+              </p>
+            </Step>
+          </Steps>
 
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Status</th>
-                <th>Meaning</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>success</code>
-                </td>
-                <td>
-                  Your endpoint returned <code>2xx</code>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <code>failed</code>
-                </td>
-                <td>All three attempts failed or returned non-2xx</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>unconfigured</code>
-                </td>
-                <td>Event recorded — no merchant webhook URL configured yet</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>retrying</code>
-                </td>
-                <td>Background scheduler retry (legacy queued deliveries)</td>
-              </tr>
-            </tbody>
-          </table>
+          <h3 id="events">Events</h3>
+          <SimpleTable head={["Event", "When", "Sent now"]} rows={EVENT_ROWS} />
+          <Note>
+            <p>You can subscribe to all three events. Scan sends only {c("collect.paid")} at this time.</p>
+          </Note>
 
+          <h3 id="delivery">Delivery and retries</h3>
           <p>
-            Deliveries are stored in <code>webhook_deliveries</code> per
-            business. When no URL is configured, Scan still writes an audit row
-            so you can confirm the event fired during integration testing.
+            Scan puts each event in a queue. A worker sends it. When an attempt fails, Scan tries again after 5 minutes. After three failed attempts, the delivery is {c("failed")}.
           </p>
+          <SimpleTable head={["Delivery status", "Meaning"]} rows={DELIVERY_ROWS} />
 
-          <h2 id="testing">Testing</h2>
+          <Part id="reference" label="Reference" title="Event and calls">
+            The event is a POST from Scan to you. The calls set your endpoint and need a business session.
+          </Part>
 
-          <p>
-            Pay an invoice with QR, mobile money, or Scan Cash. A settled
-            collect posts <code>collect.paid</code> to your webhook.
-          </p>
+          <h3 className="docs-ref-group" id="ref-event">The event</h3>
+          <CodeBlock code={HEADERS} language="http" label="Headers" />
+          <CodeBlock code={PAYLOAD} language="json" label="collect.paid body" />
+          <SimpleTable
+            head={["Field", "Meaning"]}
+            rows={[
+              [c("id"), <>The event id. It starts with {c("evt_")}. Use it to find duplicates.</>],
+              [c("type"), <>The event name. It is the same as {c("X-Scan-Event")}.</>],
+              [c("data.collect_intent_public_id"), "The id of the collect that is paid."],
+              [c("data.amount_minor"), "The amount in pesewas."],
+              [c("data.invoice_number"), "The invoice number, only when the collect has an invoice."],
+            ]}
+          />
 
-          <ol className="list-decimal list-inside space-y-2 mb-6">
-            <li>Copy a merchant or customer Scan Cash wallet number (888… / 999…)</li>
-            <li>
-              Top up with <code>POST /api/money-flow/v1/quotes</code> using
-              intent <code>TOPUP_WALLET</code>, then PIN verify and submit
-            </li>
-            <li>
-              Check your endpoint (or Scan&apos;s delivery audit) for{" "}
-              <code>collect.paid</code>
-            </li>
-          </ol>
-
-          <p>
-            See the walkthrough in the{" "}
-            <a
-              href="/docs/testing#demo-bank"
-              className="text-[#0B2B26] hover:underline"
-            >
-              testing guide
-            </a>
-            .
-          </p>
-
-          <div className="docs-alert success">
-            <strong>Need help?</strong> See the{" "}
-            <a href="/docs/testing" className="underline">
-              testing guide
-            </a>{" "}
-            or the{" "}
-            <a href="/docs/support" className="underline">
-              support page
-            </a>
-            .
-          </div>
+          <h3 className="docs-ref-group" id="ref-config">Endpoint calls</h3>
+          <EndpointRef
+            id="ref-primary"
+            method="PUT"
+            path={`${WH}/primary`}
+            summary="Sets or changes the main endpoint of the business."
+            body={[
+              { name: "url", type: "string", description: "An HTTPS URL. 500 characters or fewer." },
+              { name: "events", type: "string[]", description: "The events to send. With none, Scan sends every event." },
+              { name: "is_active", type: "boolean", description: "False stops the deliveries." },
+            ]}
+            request={`{
+  "url": "https://your-app.com/webhooks/scan",
+  "events": ["collect.paid"],
+  "is_active": true
+}`}
+            states={[
+              { code: "200", tone: "ok", detail: "Scan saved the endpoint." },
+              { code: "INVALID_URL", tone: "error", detail: "The URL is not HTTPS, or it points to a private address." },
+            ]}
+          />
+          <EndpointRef
+            method="GET"
+            path={`${WH}/primary`}
+            summary="Reads the main endpoint of the business."
+            states={[{ code: "200", tone: "ok", detail: "The response has the URL, the events, and is_active." }]}
+          />
+          <EndpointRef
+            method="GET"
+            path={WH}
+            summary="Lists every endpoint of the business."
+            states={[{ code: "200", tone: "ok", detail: "The response has the list." }]}
+          />
+          <EndpointRef
+            method="POST"
+            path={WH}
+            summary="Adds one more endpoint."
+            body={[
+              { name: "url", type: "string", required: true, description: "An HTTPS URL. 500 characters or fewer." },
+              { name: "events", type: "string[]", required: true, description: "One or more events." },
+              { name: "secret", type: "string", description: "Your signing secret. 8 characters or more." },
+            ]}
+            request={`{
+  "url": "https://your-app.com/webhooks/scan-2",
+  "events": ["collect.paid"]
+}`}
+            states={[{ code: "200", tone: "ok", detail: "Scan added the endpoint." }]}
+          />
+          <EndpointRef
+            method="DELETE"
+            path={`${WH}/:id`}
+            summary="Removes an endpoint."
+            pathParams={[{ name: "id", type: "string", required: true, description: "The id of the endpoint." }]}
+            states={[{ code: "200", tone: "ok", detail: "Scan removed the endpoint." }]}
+          />
+          <Note tone="warning">
+            <p>
+              In production, the URL must use HTTPS and a public address. Test environments also accept {c("http://localhost")}.
+            </p>
+          </Note>
         </div>
       </DocsLayout>
     </>

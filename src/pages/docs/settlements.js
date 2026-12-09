@@ -1,21 +1,15 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
 import EndpointRef from "../../components/EndpointRef";
-import DocsOpener from "../../components/DocsOpener";
+import { PageIntro, Facts, Part, Steps, Step } from "../../components/docs/Guide";
 import "./docs.css";
 
-/**
- * Merchant settlement reads that are registered.
- */
-const Settlements = () => {
-  const onThisPageItems = [
-    { href: "#overview", label: "Overview" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#paths", label: "Paths" },
-  ];
+const c = (text) => <code>{text}</code>;
+const ST = "/api/merchant/settlements";
 
-  const requestRow = `{
+const ROW = `{
   "public_ref": "MTR-0000000000000001",
   "amount": 5000,
   "reference": "payout-1042",
@@ -25,61 +19,92 @@ const Settlements = () => {
   "created_at": "2026-04-02T10:00:00.000Z"
 }`;
 
+const ROW_FIELDS = [
+  { name: "public_ref", type: "string", description: "The reference of the transfer request." },
+  { name: "amount", type: "integer", description: "The amount in pesewas." },
+  { name: "payment_type", type: "string", description: <>For example {c("mobile_money")}.</> },
+  { name: "payment_status", type: "string", description: <>For example {c("Pending")} or {c("PROCESSING")}.</> },
+];
+
+/**
+ * Settlements: payout requests and the wallet balance of a business.
+ */
+const Settlements = () => {
+  const onThisPageItems = [
+    { href: "#overview", label: "Overview" },
+    { href: "#guide", label: "Check money before a payout" },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-balance", label: "Balance", depth: 2 },
+    { href: "#ref-list", label: "Transfer requests", depth: 2 },
+    { href: "#ref-upcoming", label: "Pending requests", depth: 2 },
+  ];
+
   return (
     <>
       <SEO
-        title="Settlements API - Scan Africa API Documentation"
-        description="List merchant transfer requests, pending settlements, and wallet balance state."
+        title="Settlements API - Scan Africa Documentation"
+        description="Read the wallet balance of a Scan business and list its payout requests."
         keywords="settlements API, payout settlement, settlement balance, Scan settlements"
         url="https://ottoafrica.com/docs/settlements"
       />
-      <DocsLayout
-        currentPage="/docs/settlements"
-        onThisPageItems={onThisPageItems}
-        nutshell="Three reads: recent transfer requests, requests still pending, and the wallet balance state."
-      >
+      <DocsLayout currentPage="/docs/settlements" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="overview">Settlements</h1>
-
-          <DocsOpener
-            lead="A settlement here is a merchant transfer request, not a separate payout object you fetch by id."
-            when="Use this page to list recent payout requests or see which ones are still pending. Use Transfers to send money. Use transactions for line-level events."
-            why="Collect success is not the same as a payout request leaving the wallet."
-            how="Authenticate as a merchant. GET /api/merchant/settlements. These reads take no query parameters."
+          <PageIntro
+            eyebrow="Payments"
+            title="Settlements"
+            lead="Read the wallet balance of a business and the payout requests that left it. A settlement here is a transfer request of the business."
+            notFor={
+              <>
+                To send money, use <Link to="/docs/transfers">Transfers</Link>. For each sale and expense, use <Link to="/docs/transactions">Transactions</Link>.
+              </>
+            }
           />
 
-          <h2 id="paths">Paths</h2>
-          <EndpointRef
-            method="GET"
-            path="/api/merchant/settlements"
-            summary="The last 100 transfer requests for this merchant, newest first. No query parameters."
-            response={`{
-  "message": "success",
-  "data": [${requestRow}]
-}`}
-            states={[
-              { code: "200 Pending", tone: "pending", detail: "payment_status is Pending. The request has not finished." },
-              { code: "200 PROCESSING", tone: "pending", detail: "payment_status is PROCESSING." },
-              { code: "401", tone: "error", detail: "The merchant session or API key is missing." },
+          <Facts
+            items={[
+              { label: "Base path", value: c(ST) },
+              { label: "Sign in", value: "Business session." },
+              { label: "Query", value: "These calls take no query parameters." },
+              { label: "Amounts", value: "Pesewas." },
             ]}
           />
+
+          <Part id="guide" label="Guide" title="Check money before a payout">
+            A paid collect does not mean that the money left the wallet. Check the balance and the requests.
+          </Part>
+          <Steps>
+            <Step title="Read the balance" call={{ method: "GET", path: `${ST}/balance`, href: "#ref-balance" }}>
+              <p>
+                Read {c("balance_state")}. Use {c("available_balance_minor")} only when {c("ready")} is true.
+              </p>
+            </Step>
+            <Step title="Send the payout" call={{ method: "POST", path: "/api/money-flow/v1/transactions", href: "/docs/transfers" }}>
+              <p>
+                Send the money as in <Link to="/docs/transfers">Transfers</Link>.
+              </p>
+            </Step>
+            <Step title="Follow pending requests" call={{ method: "GET", path: `${ST}/upcoming`, href: "#ref-upcoming" }}>
+              <p>The list shows requests that are not complete.</p>
+            </Step>
+          </Steps>
+
+          <Part id="reference" label="Reference" title="Calls">
+            There is no call to read one settlement by id.
+          </Part>
+
           <EndpointRef
+            id="ref-balance"
             method="GET"
-            path="/api/merchant/settlements/upcoming"
-            summary="Up to 20 requests whose payment_status is Pending or PROCESSING."
-            response={`{
-  "message": "success",
-  "data": [${requestRow}]
-}`}
-            states={[
-              { code: "200", tone: "pending", detail: "Each row is still pending or processing." },
-              { code: "200 empty", tone: "ok", detail: "data is an empty array when nothing is waiting." },
+            path={`${ST}/balance`}
+            summary={<>Reads the wallet balance. {c("balance")} and {c("available_balance")} are always null. Read {c("balance_state")}.</>}
+            returns={[
+              { name: "balance_state.status", type: "string", description: <>{c("READY")}, {c("NOT_READY")}, or {c("UNAVAILABLE")}.</> },
+              { name: "balance_state.ready", type: "boolean", description: "True when the amounts are correct to show." },
+              { name: "balance_state.amount_minor", type: "integer", description: "The balance in pesewas. Null when not ready." },
+              { name: "balance_state.available_balance_minor", type: "integer", description: "The amount that you can send. Null when not ready." },
+              { name: "balance_state.ledger_balance_minor", type: "integer", description: "The ledger balance. Null when not ready." },
+              { name: "balance_state.code", type: "string", description: "The reason for the status." },
             ]}
-          />
-          <EndpointRef
-            method="GET"
-            path="/api/merchant/settlements/balance"
-            summary="balance and available_balance are always null. Read the wallet from balance_state."
             response={`{
   "message": "success",
   "data": {
@@ -102,14 +127,42 @@ const Settlements = () => {
     }
   }
 }`}
-            responseNote="When the bank balance is not ready, balance_state.status is NOT_READY, ready is false, and the three amount fields are null. code is ACCOUNT_ACTIVATION_PENDING or FCL_BALANCE_CONTRACT_UNCONFIRMED."
             states={[
-              { code: "200 READY", tone: "ok", detail: "The bank balance is in amount_minor and available_balance_minor, in pesewas." },
-              { code: "200 NOT_READY", tone: "pending", detail: "The wallet exists but the bank balance is not ready. Amounts are null." },
-              { code: "200 UNAVAILABLE", tone: "error", detail: "No business is attached. balance_state is { status: UNAVAILABLE, code: BUSINESS_CONTEXT_MISSING, amount_minor: null }." },
+              { code: "200 READY", tone: "ok", detail: "The amounts are in pesewas." },
+              { code: "200 NOT_READY", tone: "pending", detail: <>The wallet exists, but the bank balance is not ready. {c("code")} is {c("ACCOUNT_ACTIVATION_PENDING")} or {c("FCL_BALANCE_CONTRACT_UNCONFIRMED")}. The amounts are null.</> },
+              { code: "200 UNAVAILABLE", tone: "error", detail: <>The session has no business. {c("code")} is {c("BUSINESS_CONTEXT_MISSING")}.</> },
             ]}
           />
-          <p>These reads take no query parameters.</p>
+          <EndpointRef
+            id="ref-list"
+            method="GET"
+            path={ST}
+            summary="Lists the last 100 transfer requests of the business. The newest is first."
+            returns={ROW_FIELDS}
+            response={`{
+  "message": "success",
+  "data": [${ROW}]
+}`}
+            states={[
+              { code: "200", tone: "ok", detail: "data is the list." },
+              { code: "401", tone: "error", detail: "The business session is missing." },
+            ]}
+          />
+          <EndpointRef
+            id="ref-upcoming"
+            method="GET"
+            path={`${ST}/upcoming`}
+            summary={<>Lists up to 20 requests with the {c("payment_status")} {c("Pending")} or {c("PROCESSING")}.</>}
+            returns={ROW_FIELDS}
+            response={`{
+  "message": "success",
+  "data": [${ROW}]
+}`}
+            states={[
+              { code: "200", tone: "pending", detail: "Each item is not complete." },
+              { code: "200 empty", tone: "ok", detail: "data is empty when no request waits." },
+            ]}
+          />
         </div>
       </DocsLayout>
     </>

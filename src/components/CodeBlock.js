@@ -35,76 +35,65 @@ const highContrastOneLight = {
 };
 
 /**
- * Code Block.
- * Reusable components isolate presentation from data fetching so design updates do not touch API code.
+ * Code block in the Scan style: a quiet sunken panel, a small label, and Copy.
  */
 const CodeBlock = ({
     code,
     language = 'bash',
-    showLineNumbers = true,
+    showLineNumbers = false,
     requestMethod,
     requestUrl,
+    label,
 }) => {
     const [copied, setCopied] = useState(false);
 
     const handleCopy = () => {
-        navigator.clipboard.writeText(code);
+        navigator.clipboard.writeText(code.trim());
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
     };
 
     return (
-        <div className="relative group rounded-lg overflow-hidden my-4 border border-gray-200 bg-white shadow-sm">
-            {/* Header/Actions */}
-            <div className="flex justify-between items-center px-4 py-2 bg-gray-50 border-b border-gray-200">
-                <div className="flex items-center gap-2 min-w-0">
+        <div className="docs-code">
+            <div className="docs-code__head">
+                <div className="docs-code__label">
                     {requestMethod && requestUrl ? (
                         <>
-                            <span className="text-[11px] font-semibold tracking-wide uppercase text-white bg-black px-2 py-0.5 rounded">
-                                {requestMethod}
-                            </span>
-                            <span className="text-xs text-black font-mono truncate">{requestUrl}</span>
+                            <span className={`docs-method docs-method--${requestMethod.toLowerCase()}`}>{requestMethod}</span>
+                            <span className="docs-code__url">{requestUrl}</span>
                         </>
                     ) : (
-                        <span className="text-xs text-black uppercase font-mono font-medium">{language}</span>
+                        <span>{label || language}</span>
                     )}
                 </div>
                 <button
+                    type="button"
                     onClick={handleCopy}
-                    className="flex items-center gap-1.5 px-2 py-1 rounded hover:bg-gray-200 transition-colors text-black"
+                    className={`docs-code__copy${copied ? ' is-copied' : ''}`}
                     aria-label="Copy code"
                 >
-                    {copied ? (
-                        <>
-                            <CheckIcon className="w-4 h-4 text-green-600" />
-                            <span className="text-xs text-green-600 font-medium">Copied!</span>
-                        </>
-                    ) : (
-                        <>
-                            <ClipboardIcon className="w-4 h-4 text-black" />
-                            <span className="text-xs font-medium">Copy</span>
-                        </>
-                    )}
+                    {copied ? <CheckIcon className="w-4 h-4" /> : <ClipboardIcon className="w-4 h-4" />}
+                    {copied ? 'Copied' : 'Copy'}
                 </button>
             </div>
-
-            {/* Code Content */}
-            <div className="relative">
+            <div className="docs-code__body">
                 <SyntaxHighlighter
                     language={language}
                     style={highContrastOneLight}
                     customStyle={{
                         margin: 0,
-                        padding: '1.5rem',
+                        padding: '14px 16px',
                         background: 'transparent',
-                        fontSize: '0.875rem',
-                        lineHeight: '1.5',
+                        fontFamily: 'var(--scan-font-family-mono)',
+                        fontSize: '13px',
+                        lineHeight: '1.6',
                     }}
+                    codeTagProps={{ style: { fontFamily: 'var(--scan-font-family-mono)' } }}
                     showLineNumbers={showLineNumbers}
                     lineNumberStyle={{
-                        minWidth: '2.5em',
+                        minWidth: '2.25em',
                         paddingRight: '1em',
-                        color: '#6f7876',
+                        color: '#A5AFAD',
                         textAlign: 'right',
                         userSelect: 'none',
                     }}

@@ -1,22 +1,48 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
-import DocsOpener from "../../components/DocsOpener";
+import { PageIntro, Facts, SimpleTable, Note } from "../../components/docs/Guide";
 import "./docs.css";
 
+const c = (text) => <code>{text}</code>;
+
+const ISSUES_URL = "https://github.com/scanafrica/api-issues";
+
+const ISSUE_ROWS = [
+  [
+    "Authentication errors",
+    <>
+      Use a key that starts with {c("sk_live_")} for production or {c("sk_test_")} for test. Both use {c("https://api.ottoafrica.com")}. Send it in the{" "}
+      {c("Authorization")} header as a Bearer token.
+    </>,
+    <Link to="/docs/authentication">Authentication</Link>,
+  ],
+  [
+    "Webhook signature fails",
+    <>
+      Scan sends {c("X-Scan-Signature")}. Verify it against the raw body. Scan records {c("collect.paid")} for each settlement. Configure a URL in the merchant app to get the POSTs.
+    </>,
+    <Link to="/docs/webhooks">Webhooks</Link>,
+  ],
+  [
+    "HTTP 429",
+    <>
+      The default limit is 120 requests in 60 seconds. Wait for {c("Retry-After")} seconds, then retry.
+    </>,
+    <Link to="/docs/rate-limits">Rate limits</Link>,
+  ],
+];
+
 /**
- * Support.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Support hub: how to reach Scan and what to send.
  */
 const Support = () => {
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#channels", label: "Support Channels" },
-    { href: "#common-issues", label: "Common Issues" },
-    { href: "#response-times", label: "Response Times" },
-    { href: "#report-issue", label: "Report an Issue" },
-    { href: "#contact", label: "Contact Information" },
+    { href: "#channels", label: "Channels" },
+    { href: "#common-issues", label: "Common issues" },
+    { href: "#report-issue", label: "Report an issue" },
   ];
 
   return (
@@ -27,245 +53,67 @@ const Support = () => {
         keywords="Scan API support, developer support, API help, technical support, API documentation support"
         url="https://ottoafrica.com/docs/support"
       />
-      <DocsLayout
-        currentPage="/docs/support"
-        onThisPageItems={onThisPageItems}
-        nutshell="Get help from our support team through email and GitHub issues."
-      >
+      <DocsLayout currentPage="/docs/support" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="overview">Support</h1>
-
-          <DocsOpener
-            lead="Support is how you reach Scan when an integration fails or a live collect needs investigation."
-            when="Use email or GitHub when docs and error codes do not explain the failure. Include request time, path, and the Scan error code."
-            why="Money APIs need a named channel. Support can match your request to Scan logs only if you send identifiers."
-            how="Read error-handling first. Then email or open a GitHub issue with the path, HTTP status, code, and request id. Do not send live API keys."
+          <PageIntro
+            eyebrow="Support"
+            title="Support"
+            lead="Contact Scan when an integration fails or a live collect needs investigation."
+            notFor={
+              <>
+                First read <Link to="/docs/error-handling">Error handling</Link>. The error code often tells you what to do.
+              </>
+            }
           />
 
-          <h2 id="channels">Support Channels</h2>
+          <Facts
+            items={[
+              { label: "Email", value: <a href="mailto:contact@scanafrica.com">contact@scanafrica.com</a> },
+              { label: "Hours", value: "Monday to Friday, 9:00 AM to 6:00 PM GMT." },
+              { label: "Email response", value: "12 hours, in business hours." },
+              { label: "Critical issues", value: "2 hours." },
+            ]}
+          />
 
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-lg border border-gray-200 text-center">
-              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg
-                  className="w-8 h-8 text-blue-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                  />
-                </svg>
-              </div>
-              <h3 className="font-semibold text-gray-900 mb-2">
-                Email Support
-              </h3>
-              <p className="text-gray-600 text-sm mb-4">
-                Send us an email for technical questions and support.
-              </p>
-              <a
-                href="mailto:contact@scanafrica.com"
-                className="text-scan-blue hover:text-black font-medium text-sm"
-              >
+          <h2 id="channels">Channels</h2>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="docs-card">
+              <h3 className="docs-card-title">Email</h3>
+              <p className="docs-card-description">Send technical questions to the support team.</p>
+              <a className="docs-card-link" href="mailto:contact@scanafrica.com">
                 contact@scanafrica.com
               </a>
             </div>
-
-            <div className="bg-white p-6 rounded-lg border border-gray-200 text-center">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg
-                  className="w-8 h-8 text-green-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-                  />
-                </svg>
-              </div>
-              <h3 className="font-semibold text-gray-900 mb-2">
-                GitHub Issues
-              </h3>
-              <p className="text-gray-600 text-sm mb-4">
-                Report bugs and request features on GitHub.
-              </p>
-              <a
-                href="https://github.com/scanafrica/api-issues"
-                className="text-scan-blue hover:text-black font-medium text-sm"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View Issues →
+            <div className="docs-card">
+              <h3 className="docs-card-title">GitHub issues</h3>
+              <p className="docs-card-description">Report bugs and ask for features.</p>
+              <a className="docs-card-link" href={ISSUES_URL} target="_blank" rel="noopener noreferrer">
+                View issues
               </a>
             </div>
           </div>
 
-          <h2 id="common-issues">Common Issues</h2>
+          <h2 id="common-issues">Common issues</h2>
+          <SimpleTable head={["Issue", "What to do", "Read"]} rows={ISSUE_ROWS} />
 
-          <div className="space-y-6">
-            <div className="bg-white p-6 rounded-lg border border-gray-200">
-              <h4 className="font-semibold text-gray-900 mb-3">
-                API Authentication Errors
-              </h4>
-              <p className="text-gray-600 text-sm mb-4">
-                If you're getting authentication errors, check that you're using
-                the correct API keys and that they're properly formatted in the
-                Authorization header.
-              </p>
-              <div className="bg-gray-50 p-4 rounded text-sm">
-                <strong>Solution:</strong> Ensure your API key starts with{" "}
-                <code>sk_live_</code> for production or <code>sk_test_</code>{" "}
-                for test environment. Both use the same endpoint (
-                <code>https://api.ottoafrica.com</code>).
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-lg border border-gray-200">
-              <h4 className="font-semibold text-gray-900 mb-3">
-                Webhook Signature Verification
-              </h4>
-              <p className="text-gray-600 text-sm mb-4">
-                Webhook payloads include an <code>X-Scan-Signature</code>{" "}
-                header. Verify against the raw body. <code>collect.paid</code>{" "}
-                is recorded for every settlement — configure a URL in the
-                merchant app to receive POSTs.
-              </p>
-              <div className="bg-gray-50 p-4 rounded text-sm">
-                <strong>Help:</strong> Check our{" "}
-                <a
-                  href="/docs/webhooks"
-                  className="text-scan-blue hover:text-black"
-                >
-                  webhooks guide
-                </a>{" "}
-                for implementation details.
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-lg border border-gray-200">
-              <h4 className="font-semibold text-gray-900 mb-3">
-                Rate Limiting
-              </h4>
-              <p className="text-gray-600 text-sm mb-4">
-                API requests are rate limited to prevent abuse. If you're
-                hitting limits, implement proper error handling and retry logic.
-              </p>
-              <div className="bg-gray-50 p-4 rounded text-sm">
-                <strong>Limit:</strong> 60 requests per minute per API key.
-                Upgrade plans available for higher limits.
-              </div>
-            </div>
-          </div>
-
-          <h2 id="response-times">Response Times</h2>
-
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-blue-600 mb-2">12h</div>
-              <div className="text-gray-900 font-medium mb-1">Email</div>
-              <div className="text-gray-600 text-sm">
-                Business hours response
-              </div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-red-600 mb-2">2h</div>
-              <div className="text-gray-900 font-medium mb-1">
-                Critical Issues
-              </div>
-              <div className="text-gray-600 text-sm">Emergency response</div>
-            </div>
-          </div>
-
-          <h2 id="report-issue">Report an Issue</h2>
-
+          <h2 id="report-issue">Report an issue</h2>
+          <p>Send these items with each report. Support uses them to find your request in the Scan logs.</p>
+          <ul>
+            <li>The path, the HTTP status, and the Scan error code.</li>
+            <li>The request and the response. Remove the API key.</li>
+            <li>The time of the request and the error message.</li>
+            <li>The request id, if Scan returned one.</li>
+            <li>Your programming language and framework.</li>
+            <li>Whether the issue also occurs with a test API key.</li>
+          </ul>
+          <Note tone="warning" title="Do not send live API keys">
+            <p>Never put a live API key in an email or an issue.</p>
+          </Note>
           <p>
-            Found a bug or need to report an issue? Use our issue tracker to
-            submit detailed bug reports.
+            <a className="docs-card-link" href={`${ISSUES_URL}/issues/new`} target="_blank" rel="noopener noreferrer">
+              Report an issue on GitHub
+            </a>
           </p>
-
-          <div className="bg-gray-50 p-6 rounded-lg mb-6">
-            <h4 className="font-semibold text-gray-900 mb-4">
-              Before Submitting
-            </h4>
-            <ul className="text-gray-600 text-sm space-y-2">
-              <li>• Include your API request/response details</li>
-              <li>• Mention your programming language and framework</li>
-              <li>• Include timestamps and error messages</li>
-              <li>• Check if the issue is reproducible with test API keys</li>
-            </ul>
-          </div>
-
-          <a
-            href="https://github.com/scanafrica/api-issues/issues/new"
-            className="inline-flex items-center bg-scan-blue text-white px-6 py-3 rounded-full hover:bg-black transition-colors duration-200 font-semibold"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Report Issue
-            <svg
-              className="ml-2 w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-              />
-            </svg>
-          </a>
-
-          <h2 id="contact">Contact Information</h2>
-
-          <div className="grid md:grid-cols-2 gap-8">
-            <div>
-              <h4 className="font-semibold text-gray-900 mb-3">
-                Technical Support
-              </h4>
-              <div className="space-y-2 text-sm text-gray-600">
-                <p>
-                  📧{" "}
-                  <a
-                    href="mailto:contact@scanafrica.com"
-                    className="text-scan-blue hover:text-black"
-                  >
-                    contact@scanafrica.com
-                  </a>
-                </p>
-                <p>
-                  📖{" "}
-                  <a
-                    href="https://github.com/scanafrica/api-issues"
-                    className="text-scan-blue hover:text-black"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    GitHub Issues
-                  </a>
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-gray-900 mb-3">
-                Business Hours
-              </h4>
-              <div className="space-y-2 text-sm text-gray-600">
-                <p>🕒 Monday - Friday: 9:00 AM - 6:00 PM GMT</p>
-                <p>🌐 Time Zone: Greenwich Mean Time (GMT)</p>
-              </div>
-            </div>
-          </div>
         </div>
       </DocsLayout>
     </>
