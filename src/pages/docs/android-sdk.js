@@ -16,7 +16,7 @@ const AndroidSdkDocs = () => {
     { href: "#requirements", label: "Project requirements" },
     { href: "#installation", label: "Installation" },
     { href: "#builder", label: "Scan builder" },
-    { href: "#initialize", label: "Initialize transaction" },
+    { href: "#initialize", label: "Quote a payment" },
     { href: "#payment-sheet", label: "Payment sheet" },
     { href: "#result", label: "Payment result" },
   ];
@@ -34,10 +34,10 @@ const AndroidSdkDocs = () => {
           <h1 id="introduction">Android SDK</h1>
 
           <DocsOpener
-            lead="The Android SDK shows a payment sheet after your server initializes a transaction."
+            lead="The Android SDK shows a payment sheet after your server quotes a payment."
             when="Use the Android SDK for native checkout. Do not put a live API key in the APK."
             why="PAN entry belongs in Scan UI. The collect still starts on your server so you control amount and metadata."
-            how="POST initialize with a Bearer key. Pass the access code to ScanBuilder. Present the sheet. Confirm with GET or a webhook."
+            how="POST /api/money-flow/v1/quotes with a Bearer key. Pass the result your app needs into ScanBuilder. Present the sheet. Confirm with GET or a webhook."
           />
 
           <h2 id="requirements">Project requirements</h2>
@@ -71,19 +71,14 @@ const AndroidSdkDocs = () => {
             code={`import com.scan.android.core.Scan\n\nScan.builder()\n  .setPublicKey("pk_test_xxxxx")\n  .setLoggingEnabled(true)\n  .build()`}
           />
 
-          <h2 id="initialize">Initialize transaction</h2>
+          <h2 id="initialize">Quote a payment</h2>
           <p>
-            Create transactions from your server only. Never initialize directly
-            from the app because this requires your secret key.
+            Quote from your server. See transfers.
           </p>
           <CodeBlock
             language="bash"
-            code={`curl -X POST "https://api.ottoafrica.com/api/merchant/transactions/initialize" \\\n  -H "Authorization: Bearer sk_live_or_test_key" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "email": "customer@email.com",\n    "amount": 500000\n  }'`}
+            code={`curl -X POST "https://api.ottoafrica.com/api/money-flow/v1/quotes" \\\n  -H "Authorization: Bearer sk_live_or_test_key" \\\n  -H "Content-Type: application/json" \\\n  -d '{"intent":"TOPUP_WALLET","subject_ref":{"type":"SCAN_WALLET","id":"self"},"amount_minor":2000}'`}
           />
-          <p>
-            Return the generated `access_code` to your Android app, then launch
-            the payment sheet.
-          </p>
 
           <h2 id="payment-sheet">Payment sheet</h2>
           <p>

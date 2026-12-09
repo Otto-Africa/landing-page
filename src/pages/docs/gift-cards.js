@@ -1,9 +1,8 @@
 import React from 'react';
 import DocsLayout from '../../layout/DocsLayout';
 import SEO from '../../components/SEO';
-import CodeBlock from '../../components/CodeBlock';
+import EndpointRef from '../../components/EndpointRef';
 import DocsOpener from '../../components/DocsOpener';
-import MultiLanguageCodeBlock from '../../components/MultiLanguageCodeBlock';
 import './docs.css';
 
 /**
@@ -17,11 +16,10 @@ const GiftCards = () => {
     { href: '#overview', label: 'Overview' },
     { href: '#when-why-how', label: 'When, why, and how' },
     { href: '#merchant-types', label: 'Merchant Types & Gift Card Types' },
-    { href: '#templates', label: 'Gift Card Templates' },
-    { href: '#instances', label: 'Gift Card Instances' },
-    { href: '#redemption', label: 'Redemption Flow' },
-    { href: '#error-handling', label: 'Error Handling' },
-    { href: '#best-practices', label: 'Best Practices' },
+    { href: '#catalogue', label: 'Catalogue' },
+    { href: '#design', label: 'Design and sold cards' },
+    { href: '#till', label: 'Till' },
+    { href: '#customer', label: 'Customer cards' },
   ];
 
   return (
@@ -36,7 +34,7 @@ const GiftCards = () => {
         currentPage="/docs/gift-cards"
       
       onThisPageItems={onThisPageItems}
-      nutshell="Scan supports two gift card types: templates (reusable designs) and instances (individual purchased cards). Use the API to create templates, manage instances, verify balances, and process redemptions."
+      nutshell="Create a gift card design, issue and spend it at the till, and let customers list and claim their cards."
     >
       <div className="docs-content">
         <h1 id="overview">Gift Cards API</h1>
@@ -45,7 +43,7 @@ const GiftCards = () => {
           lead="A gift card is stored value on Scan. A template is the reusable design. An instance is one purchased card with a balance."
           when="Use gift cards when you sell stored-value cards, issue a card after purchase, check a balance, or redeem at checkout. Use Loyalty when you track points, not cash value."
           why="Templates keep denominations and rules in one place. Instances carry the live balance. Scan records issue and redeem so your store and Scan stay aligned."
-          how="Authenticate with a Bearer API key. POST a template, then create instances. Verify a card before you redeem. POST redeem with the amount in pesewas. Read the instance ID for the new balance."
+          how="Authenticate with a Bearer API key. POST /api/merchant/giftcards/create with title and color_codes. Spend at the till with POST /api/merchant/giftcards/till/:ref/spend and amount_minor in pesewas."
         />
 
         <h2>Overview</h2>
@@ -78,313 +76,254 @@ const GiftCards = () => {
           <strong>API keys:</strong> Keys are scoped by your business type. Keys created for a <strong>Merchant</strong> business can call gift card, transactions, and related endpoints but <em>cannot</em> call investment certificate endpoints. Keys created for an <strong>Investment provider</strong> business have full access, including investment certificate endpoints. In the merchant portal (Settings → API Keys), each key shows its type (Merchant or Investment provider).
         </p>
 
-        <h2 id="templates">Gift Card Templates</h2>
-
+        <h2 id="catalogue">Catalogue</h2>
         <p>
-          Templates define the structure and appearance of gift cards. Create templates once,
-          then use them to generate individual gift card instances.
+          Create and update cards on these paths.
         </p>
-
-        <h3>Create a Gift Card Template</h3>
-
-        <div className="api-endpoint">
-          <span className="method post">POST</span>
-          <strong>/merchant/giftcard-templates</strong><br />
-          <span className="description">Create a new gift card template</span>
-        </div>
-
-        <MultiLanguageCodeBlock
-          requestMethod="POST"
-          requestUrl="/merchant/giftcard-templates"
-          examples={{
-            curl: `curl -X POST "https://api.ottoafrica.com/merchant/giftcard-templates" \\
-  -H "Authorization: Bearer your_api_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "name": "Birthday Special",
-    "description": "Perfect for birthday celebrations",
-    "denominations": [25, 50, 100, 200],
-    "currency": "GHS",
-    "background_color": "#F24F4E",
-    "text_color": "#FFFFFF",
-    "expires_in_days": 365
-  }'`,
-            javascript: `const response = await fetch('https://api.ottoafrica.com/merchant/giftcard-templates', {
-  method: 'POST',
-  headers: {
-    'Authorization': 'Bearer your_api_key',
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    name: 'Birthday Special',
-    description: 'Perfect for birthday celebrations',
-    denominations: [25, 50, 100, 200],
-    currency: 'GHS',
-    background_color: '#F24F4E',
-    text_color: '#FFFFFF',
-    expires_in_days: 365
-  })
-});
-
-const data = await response.json();`,
-            python: `import requests
-
-response = requests.post(
-    'https://api.ottoafrica.com/merchant/giftcard-templates',
-    headers={
-        'Authorization': 'Bearer your_api_key',
-        'Content-Type': 'application/json'
-    },
-    json={
-        'name': 'Birthday Special',
-        'description': 'Perfect for birthday celebrations',
-        'denominations': [25, 50, 100, 200],
-        'currency': 'GHS',
-        'background_color': '#F24F4E',
-        'text_color': '#FFFFFF',
-        'expires_in_days': 365
-    }
-)
-
-data = response.json()`
-          }}
-                />
-
-        <h3>Template Parameters</h3>
-
-        <table className="docs-table">
+        <table className="docs-table mb-6">
           <thead>
             <tr>
-              <th>Parameter</th>
-              <th>Type</th>
-              <th>Required</th>
-              <th>Description</th>
+              <th>Method</th>
+              <th>Path</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><code>name</code></td>
-              <td>string</td>
-              <td>Yes</td>
-              <td>Template name (max 100 characters)</td>
+              <td><code>GET</code></td>
+              <td><code>/api/merchant/giftcards/templates</code></td>
+              <td>List templates. Each includes <code>certificate_type</code></td>
             </tr>
             <tr>
-              <td><code>denominations</code></td>
-              <td>array</td>
-              <td>Yes</td>
-              <td>Available values in the specified currency</td>
+              <td><code>GET</code> or <code>POST</code></td>
+              <td><code>/api/merchant/giftcards/all</code></td>
+              <td>List the catalogue</td>
             </tr>
             <tr>
-              <td><code>currency</code></td>
-              <td>string</td>
-              <td>Yes</td>
-              <td>Currency code (GHS, USD, etc.)</td>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/create</code></td>
+              <td>Create a card</td>
             </tr>
             <tr>
-              <td><code>background_color</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Hex color code for card background</td>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/show</code></td>
+              <td>Read one card</td>
             </tr>
             <tr>
-              <td><code>text_color</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Hex color code for text</td>
+              <td><code>PUT</code></td>
+              <td><code>/api/merchant/giftcards/update/:id</code></td>
+              <td>Update picture, schedule, campaign dates, design, and occasion</td>
             </tr>
             <tr>
-              <td><code>expires_in_days</code></td>
-              <td>integer</td>
-              <td>No</td>
-              <td>Days until gift card expires (default: 365)</td>
+              <td><code>PUT</code></td>
+              <td><code>/api/merchant/giftcards/status/:id</code></td>
+              <td>Pause, end, or activate. Sold cards need a holder decision</td>
+            </tr>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/merchant/giftcards/holders/:id</code></td>
+              <td>Cards of this design that still hold money</td>
+            </tr>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/merchant/giftcards/till/lookup?q=</code></td>
+              <td>Find a sold card by code or phone</td>
+            </tr>
+            <tr>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/till/:ref/spend</code></td>
+              <td>Spend at the till. Body <code>amount_minor</code></td>
+            </tr>
+            <tr>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/till/issue</code></td>
+              <td>Issue a card that is already paid</td>
+            </tr>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/merchant/giftcards/till/:ref</code></td>
+              <td>Read one sold card</td>
+            </tr>
+            <tr>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/till/:ref/cancel</code></td>
+              <td>Cancel a till card</td>
+            </tr>
+            <tr>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/till/:ref/reissue</code></td>
+              <td>Reissue a till card</td>
+            </tr>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/merchant/giftcards/archived</code></td>
+              <td>List ended cards</td>
+            </tr>
+            <tr>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/all-activities</code></td>
+              <td>List catalogue activity</td>
             </tr>
           </tbody>
         </table>
-
-        <h3>List Gift Card Templates</h3>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/merchant/giftcard-templates</strong><br />
-          <span className="description">List all gift card templates</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/merchant/giftcard-templates?page=1&per_page=15" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <h3>Update Gift Card Template</h3>
-
-        <div className="api-endpoint">
-          <span className="method put">PUT</span>
-          <strong>/merchant/giftcard-templates/{`{id}`}</strong><br />
-          <span className="description">Update an existing gift card template</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X PUT "https://api.ottoafrica.com/merchant/giftcard-templates/123" \\
-  -H "Authorization: Bearer your_api_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "name": "Updated Birthday Special",
-    "is_active": true
-  }'`}
-        />
-
-        <h2 id="instances">Gift Card Instances</h2>
-
         <p>
-          Once you have templates, you can create individual gift card instances for customers.
-          Each instance has a unique code and can be redeemed through Scan's mobile apps.
+          Programs list and explore return each card’s colour, photo, occasion,
+          and design. Refunded and reissued cards are not counted as extra sales.
         </p>
 
-        <h3>List Gift Card Instances</h3>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/merchant/giftcards</strong><br />
-          <span className="description">List all purchased gift card instances</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/merchant/giftcards?page=1&per_page=20&status=active" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <h3>Verify Gift Card Balance</h3>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/merchant/giftcards/{`{code}`}/verify</strong><br />
-          <span className="description">Check gift card balance and status</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/merchant/giftcards/ABC123456/verify" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <div className="docs-alert info">
-          <strong>Response:</strong> Returns current balance, status, and expiration date.
-        </div>
-
-        <h2 id="redemption">Redeem a Gift Card</h2>
-
-        <div className="docs-alert warning">
-          <strong>Currency Note:</strong> All currency values are stored in Pesewas (1 GHS = 100 Pesewas).
-        </div>
-
-        <div className="api-endpoint">
-          <span className="method post">POST</span>
-          <strong>/merchant/giftcards/{`{code}`}/redeem</strong><br />
-          <span className="description">Redeem gift card for specified amount</span>
-        </div>
-
-        <MultiLanguageCodeBlock
-          requestMethod="POST"
-          requestUrl="/merchant/giftcards/{code}/redeem"
-          examples={{
-            curl: `curl -X POST "https://api.ottoafrica.com/merchant/giftcards/ABC123456/redeem" \\
-  -H "Authorization: Bearer your_api_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "amount": 25.00,
-    "transaction_reference": "TXN-12345"
-  }'`,
-            javascript: `const response = await fetch('https://api.ottoafrica.com/merchant/giftcards/ABC123456/redeem', {
-  method: 'POST',
-  headers: {
-    'Authorization': 'Bearer your_api_key',
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    amount: 25.00,
-    transaction_reference: 'TXN-12345'
-  })
-});
-
-const data = await response.json();`,
-            python: `import requests
-
-response = requests.post(
-    'https://api.ottoafrica.com/merchant/giftcards/ABC123456/redeem',
-    headers={
-        'Authorization': 'Bearer your_api_key',
-        'Content-Type': 'application/json'
-    },
-    json={
-        'amount': 25.00,
-        'transaction_reference': 'TXN-12345'
-    }
-)
-
-data = response.json()`
-          }}
-                />
-
-        <h3>Redemption Flow</h3>
-
+        <h2 id="design">Design and sold cards</h2>
         <p>
-          The typical gift card redemption flow involves:
+          Send <code>card_design</code> and <code>occasion</code> on create or
+          update. The design is stored on the card and drawn at any size.
+          Positions, stroke widths, and stamp sizes are thousandths of the card
+          (0–1000).
         </p>
-
-        <ol className="list-decimal list-inside space-y-2 mb-6">
-          <li><strong>Verify:</strong> Check if the gift card exists and has sufficient balance</li>
-          <li><strong>Redeem:</strong> Process the redemption and update balance</li>
-          <li><strong>Confirm:</strong> Receive webhook notification of successful redemption</li>
-        </ol>
-
-        <h2 id="error-handling">Error Handling</h2>
-
+        <ul className="list-disc list-inside space-y-2 mb-4">
+          <li>
+            <code>card_design.v</code> is <code>1</code>. <code>strokes</code> are{" "}
+            <code>{"{ p, w, c? }"}</code>. <code>stamps</code> are{" "}
+            <code>{"{ k, x, y, s, r, c? }"}</code>.
+          </li>
+          <li>
+            Stamp <code>k</code> is one of heart, star, sparkle, smile, flower,
+            sun, moon, gift, party, cake, crown, bolt, music, leaf, coffee, diamond.
+          </li>
+          <li>
+            <code>card_design.i</code> is an occasion picture: birthday, celebrate,
+            thanks, love, christmas, eid, ghana.
+          </li>
+          <li>
+            Ink <code>c</code> is six hex digits. Leave it out and the app picks
+            dark or light ink from the card colour.
+          </li>
+          <li>
+            <code>occasion</code> is what the card is for: any, birthday, celebrate,
+            thanks, love, wedding, graduation, baby, christmas, eid, ghana, holiday.
+            Send null or an empty string to clear it.
+          </li>
+        </ul>
         <p>
-          Common gift card errors and how to handle them:
+          Pausing (<code>PAUSED</code>) or ending (<code>ARCHIVED</code>) a card
+          that still holds money returns <code>409</code>{" "}
+          <code>HOLDERS_DECISION_REQUIRED</code> until you send <code>holders</code>.
         </p>
-
-        <div className="docs-alert error">
-          <strong>INVALID_CODE:</strong> The gift card code doesn't exist. Ask the customer to check the code.
-        </div>
-
-        <div className="docs-alert error">
-          <strong>INSUFFICIENT_BALANCE:</strong> The gift card doesn't have enough balance for the transaction.
-        </div>
-
-        <div className="docs-alert error">
-          <strong>EXPIRED:</strong> The gift card has expired and can no longer be used.
-        </div>
-
-        <div className="docs-alert warning">
-          <strong>ALREADY_REDEEMED:</strong> The gift card has already been fully redeemed.
-        </div>
-
-        <h2 id="best-practices">Best Practices</h2>
-
-        <h3>Security</h3>
-
         <ul className="list-disc list-inside space-y-2 mb-6">
-          <li>Always verify gift card balance before redemption</li>
-          <li>Store gift card codes securely (never in logs or client-side storage)</li>
-          <li>Use idempotent operations for redemption to prevent double-charging</li>
-          <li>Implement proper error handling for all API responses</li>
+          <li><code>holders: "keep"</code> leaves the balance on the cards.</li>
+          <li>
+            <code>holders: "last_day"</code> with <code>spend_until</code> ends the
+            card and texts holders. The last day is at least 30 days away. Ending only.
+          </li>
+          <li>
+            <code>holders: "refund"</code> ends the card and refunds what is left
+            to each holder’s Scan wallet. The response includes{" "}
+            <code>holder_refund</code> with what went back and what could not.
+            Ending only. The holder notice names the card by its code.
+          </li>
         </ul>
 
-        <h3>Performance</h3>
+        <h2 id="till">Till</h2>
+        <p>
+          Lookup takes <code>q</code>. Spend sends <code>amount_minor</code> in
+          pesewas. Cancel and reissue use the sold card <code>ref</code>.
+        </p>
+        <EndpointRef
+          method="POST"
+          path="/api/merchant/giftcards/create"
+          summary="Creates a template. status DRAFT keeps the first card off the shelf. denominations are GHS amounts. certificate_type is STANDARD or INVESTMENT."
+          request={`{
+  "title": "Welcome",
+  "color_codes": ["#F24F4E"],
+  "status": "DRAFT",
+  "denominations": [25, 50, 100],
+  "certificate_type": "STANDARD"
+}`}
+          response={`{
+  "message": "Gift card created",
+  "data": {
+    "title": "Welcome",
+    "status": "DRAFT",
+    "certificate_type": "STANDARD"
+  }
+}`}
+          responseNote="data is the saved template, including its id."
+          states={[
+            { code: "201 DRAFT", tone: "pending", detail: "The template is saved and not live." },
+            { code: "201 ACTIVE", tone: "ok", detail: "The template is live. An unverified business cannot publish." },
+            { code: "403", tone: "error", detail: "certificate_type INVESTMENT is only for an investment provider." },
+            { code: "409 HOLDERS_DECISION_REQUIRED", tone: "error", detail: "Pausing or archiving a card that still has a sold balance needs a holders decision: keep, last_day, or refund." },
+          ]}
+        />
+        <EndpointRef
+          method="POST"
+          path="/api/merchant/giftcards/till/:ref/spend"
+          summary="Spends a sold card at the till. amount_minor is pesewas."
+          request={`{ "amount_minor": 2500 }`}
+          response={`{
+  "message": "success",
+  "data": {
+    "id": "GC1042",
+    "code_last4": "1042",
+    "value_minor": 10000,
+    "balance_minor": 7500,
+    "status": "ACTIVE",
+    "can_spend": true
+  }
+}`}
+          states={[
+            { code: "200 ACTIVE", tone: "ok", detail: "balance_minor is what is left. can_spend stays true while that balance is above zero." },
+            { code: "200 EXPIRED", tone: "failed", detail: "The card is past expires_at. status is EXPIRED and can_spend is false." },
+            { code: "422", tone: "error", detail: "amount_minor is missing or larger than the balance." },
+            { code: "404", tone: "error", detail: "No sold card with that ref." },
+          ]}
+        />
 
-        <ul className="list-disc list-inside space-y-2 mb-6">
-          <li>Cache gift card template information to reduce API calls</li>
-          <li>Use pagination for large lists of gift card instances</li>
-          <li>Implement retry logic with exponential backoff</li>
-          <li>Monitor your API usage in the Merchant Portal</li>
-        </ul>
-
-        <div className="docs-alert success">
-          <strong>Need Help?</strong> Check the <a href="https://api.ottoafrica.com/api/docs" className="underline" target="_blank" rel="noopener noreferrer">API Reference</a> for complete endpoint documentation,
-          or visit our <a href="/docs/support" className="underline">Support page</a>.
-        </div>
+        <h2 id="customer">Customer cards</h2>
+        <table className="docs-table mb-6">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Path</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/customer/giftcards/my-cards</code></td>
+              <td>Cards the customer holds</td>
+            </tr>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/customer/giftcards/explore</code></td>
+              <td>Cards they can browse</td>
+            </tr>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/customer/giftcards/claim</code></td>
+              <td>A card waiting to be claimed</td>
+            </tr>
+            <tr>
+              <td><code>POST</code></td>
+              <td><code>/api/customer/giftcards/get-by-order-id</code></td>
+              <td>Read the card for an order</td>
+            </tr>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/customer/giftcards/:id/transactions</code></td>
+              <td>Movements on one card</td>
+            </tr>
+            <tr>
+              <td><code>PUT</code></td>
+              <td><code>/api/customer/giftcards/:id/mark-seen</code></td>
+              <td>Mark the card seen</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Buying a card is a money-flow intent: <code>GIFT_SELF</code>,{" "}
+          <code>GIFT_OTHER</code>, or <code>GIFT_SHARE</code>. See{" "}
+          <a href="/docs/transfers">transfers</a>.
+        </p>
       </div>
     </DocsLayout>
     </>

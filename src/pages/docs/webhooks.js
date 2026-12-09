@@ -18,13 +18,14 @@ const Webhooks = () => {
     { href: "#payload", label: "Webhook Payload" },
     { href: "#security", label: "Security & Verification" },
     { href: "#retries", label: "Retries & Delivery" },
+    { href: "#testing", label: "Testing" },
   ];
 
   return (
     <>
       <SEO
         title="Webhooks - Scan Africa API Documentation"
-        description="Configure merchant webhooks for collect.paid and payment events. Learn about delivery retries and signature verification."
+        description="Configure merchant webhooks for collect.paid and payment events. Learn about delivery retries, signature verification, and testing."
         keywords="Scan webhooks, collect.paid, webhook configuration, webhook events, payment webhooks, real-time notifications"
         url="https://ottoafrica.com/docs/webhooks"
       />
@@ -323,14 +324,44 @@ function verifyWebhookSignature(rawBody, signatureHeader, secret) {
             so you can confirm the event fired during integration testing.
           </p>
 
+          <h2 id="testing">Testing</h2>
+
+          <p>
+            Pay an invoice with QR, mobile money, or Scan Cash. A settled
+            collect posts <code>collect.paid</code> to your webhook.
+          </p>
+
+          <ol className="list-decimal list-inside space-y-2 mb-6">
+            <li>Copy a merchant or customer Scan Cash wallet number (888… / 999…)</li>
+            <li>
+              Top up with <code>POST /api/money-flow/v1/quotes</code> using
+              intent <code>TOPUP_WALLET</code>, then PIN verify and submit
+            </li>
+            <li>
+              Check your endpoint (or Scan&apos;s delivery audit) for{" "}
+              <code>collect.paid</code>
+            </li>
+          </ol>
+
+          <p>
+            See the walkthrough in the{" "}
+            <a
+              href="/docs/testing#demo-bank"
+              className="text-[#0B2B26] hover:underline"
+            >
+              testing guide
+            </a>
+            .
+          </p>
+
           <div className="docs-alert success">
             <strong>Need help?</strong> See the{" "}
             <a href="/docs/testing" className="underline">
-              Testing guide
+              testing guide
             </a>{" "}
-            or visit our{" "}
+            or the{" "}
             <a href="/docs/support" className="underline">
-              Support page
+              support page
             </a>
             .
           </div>

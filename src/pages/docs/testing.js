@@ -17,6 +17,7 @@ const Testing = () => {
     { href: "#test-keys", label: "Test API Keys" },
     { href: "#test-data", label: "Test Data" },
     { href: "#checklist", label: "Testing Checklist" },
+    { href: "#demo-bank", label: "Wallet top-up" },
     { href: "#webhooks", label: "Testing Webhooks" },
     { href: "#collect-pay", label: "Collect & Pay Notes" },
     { href: "#go-live", label: "Go Live Checklist" },
@@ -40,7 +41,7 @@ const Testing = () => {
 
           <DocsOpener
             lead="Test keys and live keys hit the same host. The key prefix selects the environment. sk_test_ uses test ledgers. sk_live_ uses production."
-            when="Use this page before you go live: first collect and webhooks. Never use sk_live_ until the checklist on this page is complete."
+            when="Use this page before you go live: first collect, webhooks, a wallet top-up, and MoMo simulation. Never use sk_live_ until the checklist on this page is complete."
             why="The same URLs reduce config errors. Isolation by key prefix keeps test money off live customers."
             how="Create a test key in the Merchant Portal. Send Authorization: Bearer sk_test_.... Run the checklist. Switch to sk_live_ only after collect, webhooks, and error paths succeed in test."
           />
@@ -113,11 +114,11 @@ const Testing = () => {
           <CodeBlock
             language="bash"
             code={`# Test environment - uses test databases
-curl -X GET "https://api.ottoafrica.com/api/merchant/giftcards" \\
+curl -X GET "https://api.ottoafrica.com/api/merchant/giftcards/templates" \\
   -H "Authorization: Bearer sk_test_your_test_key_here"
 
 # Production environment - uses live databases
-curl -X GET "https://api.ottoafrica.com/api/merchant/giftcards" \\
+curl -X GET "https://api.ottoafrica.com/api/merchant/giftcards/templates" \\
   -H "Authorization: Bearer sk_live_your_live_key_here"`}
           />
 
@@ -294,6 +295,39 @@ curl -X GET "https://api.ottoafrica.com/api/merchant/giftcards" \\
               </div>
             </div>
           </div>
+
+          <h2 id="demo-bank">Wallet top-up on test</h2>
+
+          <p>
+            Scan Cash wallets use Scan-issued identifiers (
+            <code>888…</code> merchant, <code>999…</code> customer). Top up
+            with money flow. Invoices are paid with QR, mobile money, or Scan
+            Cash.
+          </p>
+
+          <div className="docs-alert info">
+            An inbound processor credit still posts to{" "}
+            <code>POST /api/webhooks/scan-wallet/inbound</code> with event{" "}
+            <code>scan.wallet.inbound</code>.
+          </div>
+
+          <p>
+            Top up with <code>POST /api/money-flow/v1/quotes</code> using
+            intent <code>TOPUP_WALLET</code>, then PIN verify and submit. See{" "}
+            <a href="/docs/transfers" className="underline">
+              transfers
+            </a>
+            .
+          </p>
+
+          <CodeBlock
+            language="bash"
+            code={`# Direct inbound webhook (Scan Cash only)
+curl -X POST "http://localhost:3000/api/webhooks/scan-wallet/inbound" \\
+  -H "Content-Type: application/json" \\
+  -H "X-Scan-Signature: <hmac-of-body>" \\
+  -d '{"event":"scan.wallet.inbound","data":{"account_number":"9990000002","amount_minor":1200}}'`}
+          />
 
           <h2 id="webhooks">Testing Webhooks</h2>
 

@@ -406,6 +406,92 @@
   color: #000000;
 }
 
+/* Endpoint reference: request, response, and states stay visible. */
+.endpoint-ref {
+  margin: 0 0 1.75rem;
+  padding: 1rem 1rem 0.25rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.endpoint-ref__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.endpoint-ref__method {
+  flex: none;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.endpoint-ref__method--get { background: #028d47; }
+.endpoint-ref__method--post { background: #26695e; }
+.endpoint-ref__method--put { background: #c77e00; }
+.endpoint-ref__method--patch { background: #805001; }
+.endpoint-ref__method--delete { background: #f24f4e; }
+
+.endpoint-ref__path {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: #161a1a;
+}
+
+.endpoint-ref__summary {
+  margin: 0.75rem 0 0;
+  color: #3e4544;
+  font-size: 14px;
+}
+
+.endpoint-ref__block h3 {
+  margin: 1rem 0 0.35rem;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6f7876;
+}
+
+.endpoint-states {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.endpoint-states li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid #f0f2f2;
+  font-size: 13px;
+  color: #161a1a;
+}
+
+.endpoint-state {
+  flex: none;
+  min-width: 7.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.endpoint-state--ok { background: #e5f6ec; color: #016f37; }
+.endpoint-state--pending { background: #fff4d6; color: #805001; }
+.endpoint-state--failed { background: #fde8e8; color: #9b1c1c; }
+.endpoint-state--error { background: #f3f4f4; color: #3e4544; }
+
 /* Responsive */
 @media (max-width: 768px) {
   .docs-hero {

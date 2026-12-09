@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
 import CodeBlock from "../../components/CodeBlock";
+import EndpointRef from "../../components/EndpointRef";
 import DocsOpener from "../../components/DocsOpener";
 import "./docs.css";
 
@@ -44,7 +45,7 @@ const Identity = () => {
             lead="Identity proves who the caller is before Scan opens money or data paths. Users log in. Partner apps use a Bearer API key."
             when="Use Identity when you register a merchant or customer, log in, mint or revoke API keys, set a transaction PIN, or manage sessions and MFA."
             why="Scan must know the actor and the business. Without Identity, collect, payout, and loyalty calls have no owner. API keys keep partner servers off user passwords."
-            how="Users POST login or the customer flow. Partners create a key in the Merchant Portal or POST /api/merchant/api-keys, then send Authorization: Bearer sk_test_... or sk_live_.... PIN paths sit under /profile/pin."
+            how="Users POST login or the customer flow. Partners create a key in the Merchant Portal or POST /api/merchant/api-keys, then send Authorization: Bearer sk_test_... or sk_live_.... Customer PIN create is POST /api/customer/profile/create/transaction/pin. Merchant PIN create is POST /api/merchant/profile/pin/create."
           />
 
           <p>
@@ -168,15 +169,6 @@ const Identity = () => {
                 </td>
                 <td>Create a key. Copy it one time.</td>
               </tr>
-              <tr>
-                <td>
-                  <code>DELETE</code>
-                </td>
-                <td>
-                  <code>/api/merchant/api-keys/:keyId</code>
-                </td>
-                <td>Revoke a key</td>
-              </tr>
             </tbody>
           </table>
           <p>
@@ -184,20 +176,40 @@ const Identity = () => {
             <code>Authorization: Bearer sk_test_...</code> or{" "}
             <code>sk_live_...</code>.
           </p>
+          <EndpointRef
+            method="POST"
+            path="/api/merchant/api-keys"
+            summary="Creates a key. plain_text_token is returned once. environment is test or live."
+            request={`{ "name": "Store till", "environment": "test" }`}
+            response={`{
+  "message": "API key generated",
+  "data": {
+    "id": 12,
+    "name": "Store till",
+    "environment": "test",
+    "token_prefix": "sk_test_",
+    "plain_text_token": "sk_test_12|<secret>"
+  }
+}`}
+            states={[
+              { code: "201 test", tone: "ok", detail: "token_prefix is sk_test_." },
+              { code: "201 live", tone: "ok", detail: "token_prefix is sk_live_." },
+              { code: "422", tone: "error", detail: "name or environment is missing." },
+            ]}
+          />
 
           <h2 id="pin">Transaction PIN</h2>
           <p>
-            A six-digit PIN authorizes payouts and some funding flows. Setup
+            A six-digit PIN authorizes payouts. Money-flow submits verify
+            the PIN on <code>POST /api/money-flow/v1/auth/verify</code>. Setup
             also stores one security question.
           </p>
           <p>
-            Paths live under{" "}
-            <code>/api/customer/profile/pin/*</code> and{" "}
-            <code>/api/merchant/profile/pin/*</code>.
-          </p>
-          <p>
-            Read the full contract on{" "}
-            <Link to="/docs/pin">transaction PIN</Link>.
+            Customer create is{" "}
+            <code>POST /api/customer/profile/create/transaction/pin</code>.
+            Merchant create is{" "}
+            <code>POST /api/merchant/profile/pin/create</code>. The full list
+            is on <Link to="/docs/pin">transaction PIN</Link>.
           </p>
 
           <h2 id="sessions">Sessions and MFA</h2>

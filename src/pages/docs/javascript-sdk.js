@@ -16,7 +16,7 @@ const JavascriptSdkDocs = () => {
     { href: "#when-why-how", label: "When, why, and how" },
     { href: "#published-npm", label: "Published npm packages" },
     { href: "#installation", label: "Installation" },
-    { href: "#initialize", label: "Initialize transaction" },
+    { href: "#initialize", label: "Quote a payment" },
     { href: "#browser", label: "Browser (customer SDK)" },
     { href: "#node", label: "Node (events SDK)" },
     { href: "#popup", label: "Popup widget" },
@@ -34,7 +34,7 @@ const JavascriptSdkDocs = () => {
       <DocsLayout
         currentPage="/docs/sdks"
         onThisPageItems={onThisPageItems}
-        nutshell="Use @scanafrica/* on npm (v0.1.1) for loyalty: browser customer SDK, server events SDK, optional popup. Payments still use REST + keys for initialize."
+        nutshell="Use @scanafrica/* on npm (v0.1.1) for loyalty: browser customer SDK, server events SDK, optional popup. Payments use the money-flow quote."
       >
         <div className="docs-content">
           <h1 id="introduction">JavaScript & Node SDKs</h1>
@@ -101,23 +101,22 @@ npm install @scanafrica/events-sdk-node
 npm install @scanafrica/loyalty-popup-widget`}
           />
 
-          <h2 id="initialize">Initialize transaction (payments)</h2>
+          <h2 id="initialize">Quote a payment</h2>
           <p>
-            Initialize the transaction on your server and return <code>access_code</code> to your frontend.
-            Use your secret API key in the <code>Authorization</code> header (see{" "}
-            <Link to="/docs/authentication" className="text-[#0B2B26] hover:underline">
-              Authentication
+            Quote on the server, then return the quote id to your app. See{" "}
+            <Link to="/docs/transfers" className="text-[#0B2B26] hover:underline">
+              transfers
             </Link>
-            ).
+            .
           </p>
           <CodeBlock
             language="bash"
             requestMethod="POST"
-            requestUrl="/api/merchant/transactions/initialize"
-            code={`curl -X POST "https://api.ottoafrica.com/api/merchant/transactions/initialize" \\
+            requestUrl="/api/money-flow/v1/quotes"
+            code={`curl -X POST "https://api.ottoafrica.com/api/money-flow/v1/quotes" \\
   -H "Authorization: Bearer sk_live_or_test_key" \\
   -H "Content-Type: application/json" \\
-  -d '{\n    "email":"customer@email.com",\n    "amount":500000\n  }'`}
+  -d '{"intent":"TOPUP_WALLET","subject_ref":{"type":"SCAN_WALLET","id":"self"},"amount_minor":2000}'`}
           />
 
           <h2 id="browser">Browser usage (customer SDK)</h2>

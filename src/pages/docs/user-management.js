@@ -1,345 +1,208 @@
-import React, { useState } from 'react';
-import DocsLayout from '../../layout/DocsLayout';
-import SEO from '../../components/SEO';
-import CodeBlock from '../../components/CodeBlock';
-import DocsOpener from '../../components/DocsOpener';
-import './docs.css';
+import React from "react";
+import DocsLayout from "../../layout/DocsLayout";
+import SEO from "../../components/SEO";
+import EndpointRef from "../../components/EndpointRef";
+import DocsOpener from "../../components/DocsOpener";
+import "./docs.css";
 
 /**
- * User Management.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Merchant team and staff paths that are registered.
  */
 const UserManagement = () => {
-  const [activeTab, setActiveTab] = useState('curl');
-
-
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
     { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#create-user", label: "Create Staff User" },
-    { href: "#list-users", label: "List Staff Users" },
-    { href: "#update-user", label: "Update User" },
-    { href: "#roles", label: "Roles & Permissions" },
+    { href: "#invite", label: "Invite" },
+    { href: "#staff", label: "Staff" },
+    { href: "#access", label: "Access and approvals" },
   ];
+
+  const inviteExample = `{
+  "invitees": [
+    {
+      "email": "ama@example.com",
+      "firstname": "Ama",
+      "lastname": "Mensah",
+      "role": "cashier"
+    }
+  ]
+}`;
 
   return (
     <>
       <SEO
         title="User Management API - Scan Africa API Documentation"
-        description="Learn how to create, manage, and control access for users in your merchant account using Scan Africa API."
-        keywords="user management API, team members, user roles, access control, Scan user management"
+        description="Invite staff, list members, change roles, and approve team requests on the Scan merchant API."
+        keywords="user management API, team members, staff roles, Scan user management"
         url="https://ottoafrica.com/docs/user-management"
       />
       <DocsLayout
         currentPage="/docs/user-management"
-      
-      onThisPageItems={onThisPageItems}
-      nutshell="Manage staff users, roles, and permissions for your business. Create, update, and deactivate staff accounts programmatically."
-    >
-      <div className="docs-content">
-        <h1 id="overview">User Management API</h1>
+        onThisPageItems={onThisPageItems}
+        nutshell="Staff live on the team and business staff paths. Invite by email or phone, then set a role."
+      >
+        <div className="docs-content">
+          <h1 id="overview">User management</h1>
 
-        <DocsOpener
-          lead="User Management creates staff accounts for one merchant business. Roles limit what each person can do in the portal and on the API."
-          when="Use this page when you add staff, change a role, or deactivate access. Use Identity API keys for partner servers. Use customer register for end users, not staff."
-          why="Money operations need named people with the least privilege. Scan stores staff on the merchant so audit trails stay inside the business."
-          how="Authenticate as a merchant. POST /api/merchant/users with email and role. List, update, or deactivate users. Assign permissions from the roles table on this page."
-        />
+          <DocsOpener
+            lead="User management invites people onto one merchant business and sets what they can do."
+            when="Use this page to invite staff, resend an invite, change a role, or approve a request. Use Identity API keys for a partner server. Use customer register for end users."
+            why="Money operations need named people. Scan stores them on the business."
+            how="Authenticate as a merchant. POST /api/merchant/team/invite. List staff with GET /api/merchant/business/staff. Change a role with PUT .../role."
+          />
 
-        <h2 id="create-user">Create Staff User</h2>
+          <h2 id="invite">Invite</h2>
+          <p>
+            Send <code>invitees</code> or <code>team_members</code>, at least
+            one person. Each person can set <code>email</code> or{" "}
+            <code>phone</code> / <code>phone_number</code>, plus optional{" "}
+            <code>role</code>, <code>role_id</code>, <code>location_id</code>,{" "}
+            <code>firstname</code>, and <code>lastname</code>. A top-level{" "}
+            <code>location_id</code> applies to invitees that omit their own.
+          </p>
+          <table className="docs-table mb-6">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/merchant/team/invite</code></td>
+                <td>Invite one or more people</td>
+              </tr>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/merchant/team/invitations</code></td>
+                <td>List invitations</td>
+              </tr>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/merchant/team/invitations/:public_id/resend</code></td>
+                <td>Resend one invitation</td>
+              </tr>
+              <tr>
+                <td><code>DELETE</code></td>
+                <td><code>/api/merchant/team/invitations/:public_id</code></td>
+                <td>Withdraw an invitation</td>
+              </tr>
+            </tbody>
+          </table>
+          <EndpointRef
+            method="POST"
+            path="/api/merchant/team/invite"
+            summary="Invites staff. Each invitee needs an email or a phone. role is optional."
+            request={inviteExample}
+            response={`{
+  "message": "success",
+  "data": {
+    "business_id": 4,
+    "results": [
+      {
+        "success": true,
+        "invitation_public_id": "018f6c3a-7b2e-7c4a-9d11-2a6b8c0e4f10",
+        "email": "ama@example.com",
+        "role_name": "cashier",
+        "expires_at": "2026-04-05T10:00:00.000Z",
+        "invite_url": "https://ottoafrica.com/accept-invite?token=<token>"
+      }
+    ]
+  }
+}`}
+            states={[
+              { code: "200 success", tone: "ok", detail: "results[].success is true. The invite expires in 72 hours." },
+              { code: "200 failed invitee", tone: "error", detail: "That invitee’s result has success false and an error. Other invitees can still succeed." },
+              { code: "400", tone: "error", detail: "invitees is empty, or this merchant has no active business." },
+            ]}
+          />
 
-        <div className="api-endpoint">
-          <span className="method post">POST</span>
-          <strong>/api/merchant/users</strong>
-          <br />
-          <span className="description">Create a new staff user</span>
+          <h2 id="staff">Staff</h2>
+          <table className="docs-table mb-6">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/merchant/team/me</code></td>
+                <td>The signed-in member</td>
+              </tr>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/merchant/business/staff</code></td>
+                <td>List staff</td>
+              </tr>
+              <tr>
+                <td><code>PUT</code></td>
+                <td><code>/api/merchant/business/staff/:userId/role</code></td>
+                <td>Set <code>role</code> or <code>role_id</code></td>
+              </tr>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/merchant/business/staff/:userId/remove-preview</code></td>
+                <td>What removing this person changes</td>
+              </tr>
+              <tr>
+                <td><code>DELETE</code></td>
+                <td><code>/api/merchant/business/staff/:userId</code></td>
+                <td>Remove a staff user</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h2 id="access">Access and approvals</h2>
+          <table className="docs-table mb-6">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/merchant/team/role-defaults</code></td>
+                <td>Default permissions for roles</td>
+              </tr>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/merchant/team/members/:userId/access</code></td>
+                <td>Read one member’s access</td>
+              </tr>
+              <tr>
+                <td><code>PUT</code></td>
+                <td><code>/api/merchant/team/members/:userId/access</code></td>
+                <td>Update that access</td>
+              </tr>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/merchant/team/approvals</code></td>
+                <td>List pending approvals</td>
+              </tr>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/merchant/team/approvals/:id/approve</code></td>
+                <td>Approve</td>
+              </tr>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/merchant/team/approvals/:id/decline</code></td>
+                <td>Decline</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-
-        <div className="code-tabs">
-          <div className="tab-buttons">
-            <button
-              className={`tab-button ${activeTab === "curl" ? "active" : ""}`}
-              onClick={() => setActiveTab("curl")}
-            >
-              cURL
-            </button>
-            <button
-              className={`tab-button ${activeTab === "javascript" ? "active" : ""}`}
-              onClick={() => setActiveTab("javascript")}
-            >
-              JavaScript
-            </button>
-            <button
-              className={`tab-button ${activeTab === "python" ? "active" : ""}`}
-              onClick={() => setActiveTab("python")}
-            >
-              Python
-            </button>
-          </div>
-          <div className="tab-content">
-            {activeTab === "curl" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="bash"
-                  code={`curl -X POST "https://api.ottoafrica.com/api/merchant/users" \\
-  -H "Authorization: Bearer your_api_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "name": "John Doe",
-    "email": "john@merchant.com",
-    "role": "cashier",
-    "permissions": ["read:transactions", "write:redemption"]
-  }'`}
-                />
-              </div>
-            )}
-            {activeTab === "javascript" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="javascript"
-                  code={`const response = await fetch('https://api.ottoafrica.com/api/merchant/users', {
-  method: 'POST',
-  headers: {
-    'Authorization': 'Bearer your_api_key',
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    name: 'John Doe',
-    email: 'john@merchant.com',
-    role: 'cashier',
-    permissions: ['read:transactions', 'write:redemption']
-  })
-});
-
-const data = await response.json();`}
-                />
-              </div>
-            )}
-            {activeTab === "python" && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="python"
-                  code={`import requests
-
-response = requests.post(
-    'https://api.ottoafrica.com/api/merchant/users',
-    headers={
-        'Authorization': 'Bearer your_api_key',
-        'Content-Type': 'application/json'
-    },
-    json={
-        'name': 'John Doe',
-        'email': 'john@merchant.com',
-        'role': 'cashier',
-        'permissions': ['read:transactions', 'write:redemption']
-    }
-)
-
-data = response.json()`}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        <h3>Request Parameters</h3>
-
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Parameter</th>
-              <th>Type</th>
-              <th>Required</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>name</code></td>
-              <td>string</td>
-              <td>Yes</td>
-              <td>Full name of the staff user</td>
-            </tr>
-            <tr>
-              <td><code>email</code></td>
-              <td>string</td>
-              <td>Yes</td>
-              <td>Email address (must be unique)</td>
-            </tr>
-            <tr>
-              <td><code>role</code></td>
-              <td>string</td>
-              <td>Yes</td>
-              <td>User role (admin, manager, cashier, etc.)</td>
-            </tr>
-            <tr>
-              <td><code>permissions</code></td>
-              <td>array</td>
-              <td>No</td>
-              <td>Array of permission scopes</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h2 id="list-users">List Staff Users</h2>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/api/merchant/users</strong>
-          <br />
-          <span className="description">List all staff users with pagination</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/api/merchant/users?page=1&per_page=10&role=cashier" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <h3>Query Parameters</h3>
-
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Parameter</th>
-              <th>Type</th>
-              <th>Required</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>page</code></td>
-              <td>integer</td>
-              <td>No</td>
-              <td>Page number (default: 1)</td>
-            </tr>
-            <tr>
-              <td><code>per_page</code></td>
-              <td>integer</td>
-              <td>No</td>
-              <td>Items per page (default: 10, max: 100)</td>
-            </tr>
-            <tr>
-              <td><code>role</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Filter by role</td>
-            </tr>
-            <tr>
-              <td><code>status</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Filter by status (active, inactive)</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h2 id="update-user">Update User</h2>
-
-        <div className="api-endpoint">
-          <span className="method put">PUT</span>
-          <strong>/api/merchant/users/{`{id}`}</strong>
-          <br />
-          <span className="description">Update staff user details</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X PUT "https://api.ottoafrica.com/api/merchant/users/456" \\
-  -H "Authorization: Bearer your_api_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "name": "John Smith",
-    "role": "manager",
-    "permissions": ["read:transactions", "write:redemption", "read:financials"]
-  }'`}
-        />
-
-        <h2 id="roles">Roles & Permissions</h2>
-
-        <h3>Get Available Roles</h3>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/api/merchant/users/roles</strong>
-          <br />
-          <span className="description">List all available roles and their permissions</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/api/merchant/users/roles" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <h3>Common Roles</h3>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">admin</h4>
-            <p className="text-gray-600 text-sm mb-2">Full access to all features</p>
-            <p className="text-xs text-gray-500">All permissions</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">manager</h4>
-            <p className="text-gray-600 text-sm mb-2">Management and reporting access</p>
-            <p className="text-xs text-gray-500">read:*, write:redemption, read:financials</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">cashier</h4>
-            <p className="text-gray-600 text-sm mb-2">Point of sale operations</p>
-            <p className="text-xs text-gray-500">read:transactions, write:redemption</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">viewer</h4>
-            <p className="text-gray-600 text-sm mb-2">Read-only access</p>
-            <p className="text-xs text-gray-500">read:transactions, read:giftcards</p>
-          </div>
-        </div>
-
-        <h3>Delete User</h3>
-
-        <div className="api-endpoint">
-          <span className="method delete">DELETE</span>
-          <strong>/api/merchant/users/{`{id}`}</strong>
-          <br />
-          <span className="description">Deactivate a staff user</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X DELETE "https://api.ottoafrica.com/api/merchant/users/456" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <div className="docs-alert warning">
-          <strong>Note:</strong> Deleting a user deactivates their account but preserves their data
-          for audit purposes. The user will no longer be able to access the system.
-        </div>
-
-        <div className="docs-alert success">
-          <strong>Need Help?</strong> Check the{" "}
-          <a
-            href="https://api.ottoafrica.com/api/docs"
-            className="underline"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            API Reference
-          </a>{" "}
-          for complete endpoint documentation, or visit our{" "}
-          <a href="/docs/support" className="underline">
-            Support page
-          </a>
-          .
-        </div>
-      </div>
-    </DocsLayout>
+      </DocsLayout>
     </>
   );
 };
 
 export default UserManagement;
-
-

@@ -167,36 +167,38 @@ print(data)`
         </div>
 
         <p>
-          Now let's create a gift card template. This will demonstrate how to make a POST request
-          to create resources.
+          Create a gift card. <code>title</code> and at least one{" "}
+          <code>color_codes</code> entry are required. Amounts in{" "}
+          <code>denominations</code> are GHS, not pesewas. <code>status</code>{" "}
+          <code>DRAFT</code> keeps the first card from going live.
         </p>
 
         <MultiLanguageCodeBlock
           requestMethod="POST"
-          requestUrl="/api/merchant/giftcard-templates"
+          requestUrl="/api/merchant/giftcards/create"
           examples={{
-            curl: `curl -X POST "https://api.ottoafrica.com/api/merchant/giftcard-templates" \\
+            curl: `curl -X POST "https://api.ottoafrica.com/api/merchant/giftcards/create" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "name": "Welcome Gift Card",
-    "description": "A special welcome gift for new customers",
+    "title": "Welcome",
+    "color_codes": ["#F24F4E"],
+    "status": "DRAFT",
     "denominations": [25, 50, 100],
-    "currency": "GHS",
-    "expires_in_days": 365
+    "certificate_type": "STANDARD"
   }'`,
-            javascript: `const response = await fetch('https://api.ottoafrica.com/api/merchant/giftcard-templates', {
+            javascript: `const response = await fetch('https://api.ottoafrica.com/api/merchant/giftcards/create', {
   method: 'POST',
   headers: {
     'Authorization': 'Bearer YOUR_API_KEY',
     'Content-Type': 'application/json'
   },
   body: JSON.stringify({
-    name: 'Welcome Gift Card',
-    description: 'A special welcome gift for new customers',
+    title: 'Welcome',
+    color_codes: ['#F24F4E'],
+    status: 'DRAFT',
     denominations: [25, 50, 100],
-    currency: 'GHS',
-    expires_in_days: 365
+    certificate_type: 'STANDARD'
   })
 });
 
@@ -205,17 +207,17 @@ console.log(data);`,
             python: `import requests
 
 response = requests.post(
-    'https://api.ottoafrica.com/api/merchant/giftcard-templates',
+    'https://api.ottoafrica.com/api/merchant/giftcards/create',
     headers={
         'Authorization': 'Bearer YOUR_API_KEY',
         'Content-Type': 'application/json'
     },
     json={
-        'name': 'Welcome Gift Card',
-        'description': 'A special welcome gift for new customers',
+        'title': 'Welcome',
+        'color_codes': ['#F24F4E'],
+        'status': 'DRAFT',
         'denominations': [25, 50, 100],
-        'currency': 'GHS',
-        'expires_in_days': 365
+        'certificate_type': 'STANDARD'
     }
 )
 
@@ -225,8 +227,7 @@ print(data)`
                 />
 
         <div className="docs-alert info">
-          <strong>Expected Response:</strong> You should receive a 201 Created response with the gift card template details,
-          including a unique ID that you can use for future operations.
+          <strong>Expected Response:</strong> A successful create returns the new gift card, including its id.
         </div>
 
         <h2>Step 4: Handle Webhooks (Optional)</h2>
@@ -284,9 +285,24 @@ print(data)`
             <p className="text-sm text-gray-600">Login, API keys, PIN, and sessions</p>
           </a>
 
+          <a href="/docs/transfers" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
+            <h3 className="font-semibold mb-2">Transfers</h3>
+            <p className="text-sm text-gray-600">Quote, PIN, and submit on the money-flow API</p>
+          </a>
+
           <a href="/docs/loyalty" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
             <h3 className="font-semibold mb-2">Loyalty Management</h3>
-            <p className="text-sm text-gray-600">Programs, members, and rewards</p>
+            <p className="text-sm text-gray-600">Programs, clubs, levels, and vouchers</p>
+          </a>
+
+          <a href="/docs/gift-cards" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
+            <h3 className="font-semibold mb-2">Gift cards</h3>
+            <p className="text-sm text-gray-600">Design, occasion, and what happens to sold cards</p>
+          </a>
+
+          <a href="/docs/promotions" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
+            <h3 className="font-semibold mb-2">Promotions</h3>
+            <p className="text-sm text-gray-600">Discounts and the programs desk</p>
           </a>
 
           <a href="/docs/llm" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">

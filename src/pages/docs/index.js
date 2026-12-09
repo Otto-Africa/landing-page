@@ -134,7 +134,7 @@ const DocsIndex = () => {
                 >
                   Payments
                 </Link>{" "}
-                — collect, payout, transfers, funding flows, webhooks
+                — collect, payout, transfers, webhooks
               </li>
               <li>
                 <Link
@@ -152,7 +152,16 @@ const DocsIndex = () => {
                 >
                   Loyalty Management
                 </Link>{" "}
-                — programs, members, rewards
+                — programs, clubs, levels, vouchers
+              </li>
+              <li>
+                <Link
+                  to="/docs/promotions"
+                  className="text-[#0B2B26] hover:underline"
+                >
+                  Promotions
+                </Link>{" "}
+                — discounts, schedule, programs desk
               </li>
               <li>
                 <Link
@@ -161,7 +170,7 @@ const DocsIndex = () => {
                 >
                   LLM Conversations
                 </Link>{" "}
-                — CosmoLLM chat, cases, documents, actions
+                — merchant and customer Cosmo chat, cases, documents, actions
               </li>
               <li>
                 <Link
@@ -178,9 +187,77 @@ const DocsIndex = () => {
           {/* What's new */}
           <div className="mb-12 border border-gray-200 rounded-2xl p-6 bg-white">
             <h2 className="text-xl font-bold text-gray-900 mb-3">
-              Collect &amp; Pay updates
+              Product updates
             </h2>
             <ul className="space-y-2 text-sm text-gray-600 list-disc list-inside">
+              <li>
+                <Link
+                  to="/docs/transfers"
+                  className="text-[#0B2B26] hover:underline"
+                >
+                  Money flow
+                </Link>{" "}
+                — quote, PIN, then submit on <code>/api/money-flow/v1</code>.
+                HTTP 202 means an internal send is accepted and the recipient
+                is not credited yet
+              </li>
+              <li>
+                <Link
+                  to="/docs/loyalty"
+                  className="text-[#0B2B26] hover:underline"
+                >
+                  Loyalty clubs
+                </Link>{" "}
+                — levels, missions, till vouchers, join and search
+              </li>
+              <li>
+                <Link
+                  to="/docs/gift-cards"
+                  className="text-[#0B2B26] hover:underline"
+                >
+                  Gift cards
+                </Link>{" "}
+                — occasion, drawing and stamps, and a holder decision when you
+                pause or end a card
+              </li>
+              <li>
+                <Link
+                  to="/docs/promotions"
+                  className="text-[#0B2B26] hover:underline"
+                >
+                  Promotions
+                </Link>{" "}
+                — weekday and hour rules can be cleared; a used promo cannot
+                be deleted
+              </li>
+              <li>
+                <Link
+                  to="/docs/bill-splits"
+                  className="text-[#0B2B26] hover:underline"
+                >
+                  Bill splits
+                </Link>{" "}
+                — one share per friend, paid by Scan send or a public link
+              </li>
+              <li>
+                <Link
+                  to="/docs/escrow"
+                  className="text-[#0B2B26] hover:underline"
+                >
+                  Escrow
+                </Link>{" "}
+                — hold a wallet payment until delivery, then release or dispute
+              </li>
+              <li>
+                <Link
+                  to="/docs/payments#ratings"
+                  className="text-[#0B2B26] hover:underline"
+                >
+                  Ratings
+                </Link>{" "}
+                — a store payment and an invoice paid to a business use the
+                same rating call
+              </li>
               <li>
                 <Link
                   to="/docs/webhooks"
@@ -188,16 +265,7 @@ const DocsIndex = () => {
                 >
                   Webhooks
                 </Link>{" "}
-                — <code>collect.paid</code> fires on every settlement; three
-                retries with HTTP status logging
-              </li>
-              <li>
-                Paid invoices hide QR rails; wallet balance reflects{" "}
-                <code>MB_CASH</code> settlements
-              </li>
-              <li>
-                Scan-to-Scan transfers support lookup by phone, email, name, or{" "}
-                <code>@tag</code>
+                — <code>collect.paid</code> fires on every settlement
               </li>
             </ul>
           </div>
@@ -228,7 +296,25 @@ const DocsIndex = () => {
                   Loyalty Management
                 </h3>
                 <p className="text-gray-600 text-sm">
-                  Programs, members, and rewards.
+                  Programs, clubs, levels, and vouchers.
+                </p>
+              </Link>
+              <Link to="/docs/promotions" className="docs-card block">
+                <h3 className="text-lg font-semibold mb-2">Promotions</h3>
+                <p className="text-gray-600 text-sm">
+                  Discounts, schedules, and the programs desk.
+                </p>
+              </Link>
+              <Link to="/docs/bill-splits" className="docs-card block">
+                <h3 className="text-lg font-semibold mb-2">Bill splits</h3>
+                <p className="text-gray-600 text-sm">
+                  Split a payment. Each friend pays their share.
+                </p>
+              </Link>
+              <Link to="/docs/escrow" className="docs-card block">
+                <h3 className="text-lg font-semibold mb-2">Escrow</h3>
+                <p className="text-gray-600 text-sm">
+                  Hold a wallet payment until delivery.
                 </p>
               </Link>
               <Link to="/docs/llm" className="docs-card block">
