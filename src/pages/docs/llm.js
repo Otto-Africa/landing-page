@@ -17,6 +17,7 @@ const LlmConversations = () => {
     { href: "#cases", label: "Cases" },
     { href: "#documents", label: "Documents" },
     { href: "#actions", label: "Actions" },
+    { href: "#customer", label: "Customer Cosmo" },
   ];
 
   const chatExample = `{
@@ -264,6 +265,58 @@ const LlmConversations = () => {
             <strong>CAUTION:</strong> An execute call can change merchant data.
             Preview first. Confirm the payload before you execute.
           </div>
+
+          <h2 id="customer">Customer Cosmo</h2>
+          <p>
+            Customers chat on their own session. A recipient written as{" "}
+            <code>$tag</code> is that Scan tag. A questionnaire reply keeps
+            answers from earlier turns in the same chat. A payment card follows
+            that payment until it reaches a final status, including an internal
+            send that is still crediting. Executing a money action still needs
+            the transaction PIN. Weekly AI use is on{" "}
+            <code>GET /api/customer/ai-usage</code>.
+          </p>
+          <table className="docs-table mb-6">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/customer/cosmollm/chat</code></td>
+                <td>Send a message</td>
+              </tr>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/customer/cosmollm/chats</code></td>
+                <td>List chats</td>
+              </tr>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/customer/cosmollm/chats</code></td>
+                <td>Create a chat</td>
+              </tr>
+              <tr>
+                <td><code>GET</code></td>
+                <td><code>/api/customer/cosmollm/chats/:id</code></td>
+                <td>Read a chat</td>
+              </tr>
+              <tr>
+                <td><code>DELETE</code></td>
+                <td><code>/api/customer/cosmollm/chats/:id</code></td>
+                <td>Delete a chat</td>
+              </tr>
+              <tr>
+                <td><code>POST</code></td>
+                <td><code>/api/customer/cosmollm/actions/execute</code></td>
+                <td>Run an action the customer confirmed</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </DocsLayout>
     </>

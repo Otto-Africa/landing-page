@@ -34,6 +34,9 @@ import DocsGiftCards from "./pages/docs/gift-cards";
 import InvestmentCertificates from "./pages/docs/investment-certificates";
 import Transactions from "./pages/docs/transactions";
 import DocsLoyalty from "./pages/docs/loyalty";
+import PromotionsDocs from "./pages/docs/promotions";
+import BillSplitsDocs from "./pages/docs/bill-splits";
+import EscrowDocs from "./pages/docs/escrow";
 import QRCodes from "./pages/docs/qr-codes";
 import Settlements from "./pages/docs/settlements";
 import UserManagement from "./pages/docs/user-management";
@@ -137,6 +140,9 @@ function App() {
         />
         <Route path={paths.DOCS_TRANSACTIONS} element={<Transactions />} />
         <Route path={paths.DOCS_LOYALTY} element={<DocsLoyalty />} />
+        <Route path={paths.DOCS_PROMOTIONS} element={<PromotionsDocs />} />
+        <Route path={paths.DOCS_BILL_SPLITS} element={<BillSplitsDocs />} />
+        <Route path={paths.DOCS_ESCROW} element={<EscrowDocs />} />
         <Route path={paths.DOCS_QR_CODES} element={<QRCodes />} />
         <Route path={paths.DOCS_SETTLEMENTS} element={<Settlements />} />
         <Route path={paths.DOCS_USER_MANAGEMENT} element={<UserManagement />} />

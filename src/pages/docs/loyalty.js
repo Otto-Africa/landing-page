@@ -16,6 +16,7 @@ const Loyalty = () => {
     { href: "#programs", label: "Programs" },
     { href: "#members", label: "Members" },
     { href: "#rewards", label: "Rewards" },
+    { href: "#clubs", label: "Clubs" },
     { href: "#customer", label: "Customer paths" },
   ];
 
@@ -35,20 +36,21 @@ const Loyalty = () => {
       <DocsLayout
         currentPage="/docs/loyalty"
         onThisPageItems={onThisPageItems}
-        nutshell="Loyalty Management creates programs, enrolls members, issues rewards, and redeems points."
+        nutshell="Loyalty programs enroll members and redeem points. A club is that program as levels, missions, and till vouchers."
       >
         <div className="docs-content">
           <h1 id="purpose">Loyalty Management</h1>
 
           <DocsOpener
-            lead="Loyalty Management lets a merchant run a points program. Members earn rewards. Customers redeem those rewards."
-            when="Use this module when you create a program, list members, define rewards, or let a customer redeem. Use Gift Cards when the product is a stored-value card, not points."
-            why="A program is the rule set for one business. Scan keeps members and rewards on that program so checkout and the app share the same balance."
-            how="Authenticate as a merchant. POST /api/merchant/loyalty/programs, then create rewards under the program ID. Customers GET memberships and POST /api/customer/loyalty/rewards/redeem."
+            lead="Loyalty Management lets a merchant run a points program. A club is the same program as levels a member reaches by missions, with a voucher to show at the till."
+            when="Use this module when you create a program, list members, define rewards, or let a customer redeem. Use clubs when members advance by visits, spend, or a weekly streak. Use Gift Cards when the product is stored value, not points."
+            why="A program is the rule set for one business. Levels keep their place, so a member who reached a level keeps that voucher when you edit later missions."
+            how="Authenticate as a merchant. POST /api/merchant/loyalty/programs, then rewards or PUT levels. A club can go live only after it has a reward. Customers join, leave, and redeem with a customer session."
           />
 
           <p>
-            See <Link to="/docs/identity">Identity</Link>. Gift card products
+            See <Link to="/docs/identity">Identity</Link>. Offers are on{" "}
+            <Link to="/docs/promotions">promotions</Link>. Gift card products
             are on <Link to="/docs/gift-cards">gift cards</Link>.
           </p>
 
@@ -164,6 +166,15 @@ const Loyalty = () => {
                 </td>
                 <td>List members</td>
               </tr>
+              <tr>
+                <td>
+                  <code>POST</code>
+                </td>
+                <td>
+                  <code>/api/merchant/loyalty/programs/:id/members</code>
+                </td>
+                <td>Add a member by phone</td>
+              </tr>
             </tbody>
           </table>
 
@@ -229,6 +240,99 @@ const Loyalty = () => {
             </tbody>
           </table>
 
+          <h2 id="clubs">Clubs</h2>
+          <p>
+            A club is one active program with up to five levels. Each level
+            after the first has one to three missions. Mission{" "}
+            <code>kind</code> is <code>VISITS</code> (payments),{" "}
+            <code>SPEND</code> (pesewas), or <code>STREAK_WEEKS</code>.{" "}
+            <code>window_days</code> limits visits and spend to the last N
+            days. Missions count Scan payments to that business since the
+            member joined. Leaving and joining again starts missions and levels
+            over. Vouchers already unlocked stay with the member.
+          </p>
+          <p>
+            When levels are added to an existing program, spend already earned
+            counts only points from purchases: invoice payments, wallet
+            transfers, orders, and gift card purchase or redemption. Welcome
+            and birthday bonuses are not spend.
+          </p>
+          <p>
+            Going live requires a reward. The API answers “Add a reward before
+            going live, so members have something to earn.” A second live
+            program is refused while one is already live.
+          </p>
+          <table className="docs-table mb-6">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <code>GET</code>
+                </td>
+                <td>
+                  <code>/api/merchant/loyalty/programs/:id/levels</code>
+                </td>
+                <td>Read levels, missions, and how many members are on each</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>PUT</code>
+                </td>
+                <td>
+                  <code>/api/merchant/loyalty/programs/:id/levels</code>
+                </td>
+                <td>Save levels in order. Send one to five levels</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>GET</code>
+                </td>
+                <td>
+                  <code>/api/merchant/loyalty/vouchers/:code</code>
+                </td>
+                <td>Look up a voucher at the till</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>POST</code>
+                </td>
+                <td>
+                  <code>/api/merchant/loyalty/vouchers/use</code>
+                </td>
+                <td>Mark a voucher used. Body is <code>code</code></td>
+              </tr>
+            </tbody>
+          </table>
+          <CodeBlock
+            language="json"
+            code={`{
+  "levels": [
+    {
+      "name": "Regular",
+      "missions": [{ "kind": "VISITS", "target": 5, "window_days": null }],
+      "reward": {
+        "reward_type": "DISCOUNT_PERCENTAGE",
+        "value": 10,
+        "name": "10% off"
+      }
+    }
+  ]
+}`}
+          />
+          <p>
+            <code>reward.value</code> is GHS off, percent off, or what a free
+            item is worth in GHS. <code>reward_type</code> is{" "}
+            <code>DISCOUNT_AMOUNT</code>, <code>DISCOUNT_PERCENTAGE</code>, or{" "}
+            <code>FREE_ITEM</code>. <code>POST .../vouchers/use</code> marks the
+            code used, so confirm in the client before that call.
+          </p>
+
           <h2 id="customer">Customer paths</h2>
           <p>
             Customers read memberships and redeem rewards with a customer
@@ -248,9 +352,81 @@ const Loyalty = () => {
                   <code>GET</code>
                 </td>
                 <td>
+                  <code>/api/customer/loyalty/clubs</code>
+                </td>
+                <td>Clubs the customer has joined</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>GET</code>
+                </td>
+                <td>
+                  <code>/api/customer/loyalty/clubs/search?q=&amp;page=</code>
+                </td>
+                <td>Search running clubs by club or business name, a page at a time</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>GET</code>
+                </td>
+                <td>
+                  <code>/api/customer/loyalty/clubs/:id</code>
+                </td>
+                <td>One club, with mission progress. This call marks new vouchers seen</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>POST</code>
+                </td>
+                <td>
+                  <code>/api/customer/loyalty/clubs/:id/join</code>
+                </td>
+                <td>Join by choice. The id is the program’s public UUID</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>POST</code>
+                </td>
+                <td>
+                  <code>/api/customer/loyalty/clubs/:id/leave</code>
+                </td>
+                <td>Leave the club</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>GET</code>
+                </td>
+                <td>
                   <code>/api/customer/loyalty/memberships</code>
                 </td>
                 <td>List memberships</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>GET</code>
+                </td>
+                <td>
+                  <code>/api/customer/startup</code>
+                </td>
+                <td>App startup. Each membership includes <code>merchant_name</code> and <code>merchant_logo</code></td>
+              </tr>
+              <tr>
+                <td>
+                  <code>GET</code>
+                </td>
+                <td>
+                  <code>/api/loyalty/programs/:id</code>
+                </td>
+                <td>Public read of a live program</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>POST</code>
+                </td>
+                <td>
+                  <code>/api/loyalty/programs/:id/join</code>
+                </td>
+                <td>Public join</td>
               </tr>
               <tr>
                 <td>

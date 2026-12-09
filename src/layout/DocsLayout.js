@@ -18,6 +18,8 @@ const DOCS_SIDEBAR_ITEMS = [
     items: [
       { path: "/docs/payments", label: "Collect and payout" },
       { path: "/docs/transfers", label: "Transfers" },
+      { path: "/docs/bill-splits", label: "Bill splits" },
+      { path: "/docs/escrow", label: "Escrow" },
       { path: "/docs/funding-flows", label: "Funding flows" },
       { path: "/docs/webhooks", label: "Webhooks" },
       { path: "/docs/transactions", label: "Transactions" },
@@ -38,6 +40,7 @@ const DOCS_SIDEBAR_ITEMS = [
     title: "Loyalty Management",
     items: [
       { path: "/docs/loyalty", label: "Loyalty programs" },
+      { path: "/docs/promotions", label: "Promotions" },
       { path: "/docs/gift-cards", label: "Gift Cards" },
     ],
   },

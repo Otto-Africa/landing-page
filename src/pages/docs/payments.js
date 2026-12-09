@@ -16,6 +16,7 @@ const Payments = () => {
     { href: "#collect", label: "Collect" },
     { href: "#pay", label: "Pay and payout" },
     { href: "#status", label: "Status" },
+    { href: "#ratings", label: "Ratings" },
   ];
 
   const collectExample = `{
@@ -56,7 +57,7 @@ const Payments = () => {
             lead="Payments is the Scan module that moves money into and out of wallets. Your app calls Scan. Scan talks to rails and providers for you."
             when="Use Payments when you collect an invoice, accept a QR or link payment, or send a payout to mobile money or a bank. Use Transfers for Scan-to-Scan wallet sends. Use Funding flows for product deposits."
             why="Partners need one public API for money movement. Scan authenticates the caller, records the movement, and returns status. You do not send provider keys from your app."
-            how="Authenticate with a Bearer API key. POST /api/merchant/collect to receive money. POST /api/merchant/transfer to pay out. Read the resource by ID and listen for webhooks. Amounts use pesewas."
+            how="Authenticate with a Bearer API key. POST /api/merchant/collect to receive money. New payouts use /api/money-flow/v1. POST /api/merchant/transfer still creates a merchant payout. Amounts use pesewas."
           />
 
           <p>
@@ -146,8 +147,10 @@ const Payments = () => {
 
           <h2 id="pay">Pay and payout</h2>
           <p>
-            Send money from a merchant wallet. Use a six-digit transaction PIN
-            for payouts.
+            New sends use <Link to="/docs/transfers">money flow</Link>. The
+            quote returns <code>fee_minor</code>.{" "}
+            <code>POST /api/merchant/transfer</code> still creates a merchant
+            payout. Use a transaction PIN for payouts.
           </p>
           <p>
             <code>POST /api/merchant/transfer</code>
@@ -173,15 +176,6 @@ const Payments = () => {
               </tr>
               <tr>
                 <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/merchant/transfer/quote-fee</code>
-                </td>
-                <td>Quote the fee before send</td>
-              </tr>
-              <tr>
-                <td>
                   <code>GET</code>
                 </td>
                 <td>
@@ -202,8 +196,35 @@ const Payments = () => {
             mean the money movement is complete.
           </p>
           <p>
-            Read the resource by ID. Also wait for the webhook. Do not treat a
-            pending poll as the final result when a webhook is configured.
+            Read the resource by ID. Also wait for the webhook. On money flow,
+            HTTP 202 means the send is accepted and the recipient is not
+            credited yet. Poll the transaction until it finishes.
+          </p>
+
+          <h2 id="ratings">Ratings</h2>
+          <p>
+            A customer rates the business they paid. A store payment (
+            <code>PAY_MERCHANT</code>) and an invoice paid to a business (
+            <code>FULFIL_PAYMENT_REQUEST</code>) both use this call. Bill splits
+            still read invoices through <code>COLLECT</code>, so one payment is
+            not split twice.
+          </p>
+          <p>
+            <code>POST /api/customer/business-ratings</code>
+          </p>
+          <CodeBlock
+            language="json"
+            code={`{
+  "source_kind": "MONEY_FLOW",
+  "source_ref": "TX-40983011933621317",
+  "rating": 5,
+  "comment": "Fast at the till"
+}`}
+          />
+          <p>
+            <code>source_kind</code> is <code>MONEY_FLOW</code>,{" "}
+            <code>BUNDLE</code>, <code>COLLECT</code>, or <code>ORDER</code>.{" "}
+            <code>rating</code> is 1 to 5.
           </p>
         </div>
       </DocsLayout>

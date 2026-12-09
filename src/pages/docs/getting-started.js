@@ -284,9 +284,24 @@ print(data)`
             <p className="text-sm text-gray-600">Login, API keys, PIN, and sessions</p>
           </a>
 
+          <a href="/docs/transfers" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
+            <h3 className="font-semibold mb-2">Transfers</h3>
+            <p className="text-sm text-gray-600">Quote, PIN, and submit on the money-flow API</p>
+          </a>
+
           <a href="/docs/loyalty" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
             <h3 className="font-semibold mb-2">Loyalty Management</h3>
-            <p className="text-sm text-gray-600">Programs, members, and rewards</p>
+            <p className="text-sm text-gray-600">Programs, clubs, levels, and vouchers</p>
+          </a>
+
+          <a href="/docs/gift-cards" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
+            <h3 className="font-semibold mb-2">Gift cards</h3>
+            <p className="text-sm text-gray-600">Design, occasion, and what happens to sold cards</p>
+          </a>
+
+          <a href="/docs/promotions" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">
+            <h3 className="font-semibold mb-2">Promotions</h3>
+            <p className="text-sm text-gray-600">Discounts and the programs desk</p>
           </a>
 
           <a href="/docs/llm" className="docs-card p-4 transition-all duration-200 hover:border-scan-blue">

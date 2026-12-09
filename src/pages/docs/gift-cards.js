@@ -17,6 +17,8 @@ const GiftCards = () => {
     { href: '#overview', label: 'Overview' },
     { href: '#when-why-how', label: 'When, why, and how' },
     { href: '#merchant-types', label: 'Merchant Types & Gift Card Types' },
+    { href: '#catalogue', label: 'Catalogue' },
+    { href: '#design', label: 'Design and sold cards' },
     { href: '#templates', label: 'Gift Card Templates' },
     { href: '#instances', label: 'Gift Card Instances' },
     { href: '#redemption', label: 'Redemption Flow' },
@@ -77,6 +79,127 @@ const GiftCards = () => {
         <p>
           <strong>API keys:</strong> Keys are scoped by your business type. Keys created for a <strong>Merchant</strong> business can call gift card, transactions, and related endpoints but <em>cannot</em> call investment certificate endpoints. Keys created for an <strong>Investment provider</strong> business have full access, including investment certificate endpoints. In the merchant portal (Settings → API Keys), each key shows its type (Merchant or Investment provider).
         </p>
+
+        <h2 id="catalogue">Catalogue</h2>
+        <p>
+          Create and update cards on these paths. The walkthrough further down
+          uses older template names. Call the paths in this table.
+        </p>
+        <table className="docs-table mb-6">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Path</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/merchant/giftcards/templates</code></td>
+              <td>List templates. Each includes <code>certificate_type</code></td>
+            </tr>
+            <tr>
+              <td><code>GET</code> or <code>POST</code></td>
+              <td><code>/api/merchant/giftcards/all</code></td>
+              <td>List the catalogue</td>
+            </tr>
+            <tr>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/create</code></td>
+              <td>Create a card</td>
+            </tr>
+            <tr>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/show</code></td>
+              <td>Read one card</td>
+            </tr>
+            <tr>
+              <td><code>PUT</code></td>
+              <td><code>/api/merchant/giftcards/update/:id</code></td>
+              <td>Update picture, schedule, campaign dates, design, and occasion</td>
+            </tr>
+            <tr>
+              <td><code>PUT</code></td>
+              <td><code>/api/merchant/giftcards/status/:id</code></td>
+              <td>Pause, end, or activate. Sold cards need a holder decision</td>
+            </tr>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/merchant/giftcards/holders/:id</code></td>
+              <td>Cards of this design that still hold money</td>
+            </tr>
+            <tr>
+              <td><code>GET</code></td>
+              <td><code>/api/merchant/giftcards/till/lookup?q=</code></td>
+              <td>Find a sold card by code or phone</td>
+            </tr>
+            <tr>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/till/:ref/spend</code></td>
+              <td>Spend at the till. Body <code>amount_minor</code></td>
+            </tr>
+            <tr>
+              <td><code>POST</code></td>
+              <td><code>/api/merchant/giftcards/till/issue</code></td>
+              <td>Issue a card that is already paid</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Programs list and explore return each card’s colour, photo, occasion,
+          and design. Refunded and reissued cards are not counted as extra sales.
+        </p>
+
+        <h2 id="design">Design and sold cards</h2>
+        <p>
+          Send <code>card_design</code> and <code>occasion</code> on create or
+          update. The design is stored on the card and drawn at any size.
+          Positions, stroke widths, and stamp sizes are thousandths of the card
+          (0–1000).
+        </p>
+        <ul className="list-disc list-inside space-y-2 mb-4">
+          <li>
+            <code>card_design.v</code> is <code>1</code>. <code>strokes</code> are{" "}
+            <code>{"{ p, w, c? }"}</code>. <code>stamps</code> are{" "}
+            <code>{"{ k, x, y, s, r, c? }"}</code>.
+          </li>
+          <li>
+            Stamp <code>k</code> is one of heart, star, sparkle, smile, flower,
+            sun, moon, gift, party, cake, crown, bolt, music, leaf, coffee, diamond.
+          </li>
+          <li>
+            <code>card_design.i</code> is an occasion picture: birthday, celebrate,
+            thanks, love, christmas, eid, ghana.
+          </li>
+          <li>
+            Ink <code>c</code> is six hex digits. Leave it out and the app picks
+            dark or light ink from the card colour.
+          </li>
+          <li>
+            <code>occasion</code> is what the card is for: any, birthday, celebrate,
+            thanks, love, wedding, graduation, baby, christmas, eid, ghana, holiday.
+            Send null or an empty string to clear it.
+          </li>
+        </ul>
+        <p>
+          Pausing (<code>PAUSED</code>) or ending (<code>ARCHIVED</code>) a card
+          that still holds money returns <code>409</code>{" "}
+          <code>HOLDERS_DECISION_REQUIRED</code> until you send <code>holders</code>.
+        </p>
+        <ul className="list-disc list-inside space-y-2 mb-6">
+          <li><code>holders: "keep"</code> leaves the balance on the cards.</li>
+          <li>
+            <code>holders: "last_day"</code> with <code>spend_until</code> ends the
+            card and texts holders. The last day is at least 30 days away. Ending only.
+          </li>
+          <li>
+            <code>holders: "refund"</code> ends the card and refunds what is left
+            to each holder’s Scan wallet. The response includes{" "}
+            <code>holder_refund</code> with what went back and what could not.
+            Ending only. The holder notice names the card by its code.
+          </li>
+        </ul>
 
         <h2 id="templates">Gift Card Templates</h2>
 
