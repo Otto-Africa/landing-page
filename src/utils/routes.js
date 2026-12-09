@@ -19,6 +19,7 @@ export const paths = {
   DOCS: "/docs",
   DOCS_GETTING_STARTED: "/docs/getting-started",
   DOCS_AUTHENTICATION: "/docs/authentication",
+  DOCS_CHANNEL_API: "/docs/channel-api",
   DOCS_GIFT_CARDS: "/docs/gift-cards",
   DOCS_INVESTMENT_CERTIFICATES: "/docs/investment-certificates",
   DOCS_TRANSACTIONS: "/docs/transactions",

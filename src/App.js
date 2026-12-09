@@ -30,6 +30,7 @@ import Loyalty from "./pages/about/loyalty";
 import DocsIndex from "./pages/docs/index";
 import GettingStarted from "./pages/docs/getting-started";
 import Authentication from "./pages/docs/authentication";
+import ChannelApi from "./pages/docs/channel-api";
 import DocsGiftCards from "./pages/docs/gift-cards";
 import InvestmentCertificates from "./pages/docs/investment-certificates";
 import Transactions from "./pages/docs/transactions";
@@ -134,6 +135,7 @@ function App() {
         <Route path={paths.DOCS} element={<DocsIndex />} />
         <Route path={paths.DOCS_GETTING_STARTED} element={<GettingStarted />} />
         <Route path={paths.DOCS_AUTHENTICATION} element={<Authentication />} />
+        <Route path={paths.DOCS_CHANNEL_API} element={<ChannelApi />} />
         <Route path={paths.DOCS_GIFT_CARDS} element={<DocsGiftCards />} />
         <Route
           path={paths.DOCS_INVESTMENT_CERTIFICATES}

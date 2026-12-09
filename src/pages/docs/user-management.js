@@ -2,22 +2,102 @@ import React from "react";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
 import EndpointRef from "../../components/EndpointRef";
-import DocsOpener from "../../components/DocsOpener";
+import { PageIntro, Facts, Part, Steps, Step, SimpleTable } from "../../components/docs/Guide";
 import "./docs.css";
 
+const c = (text) => <code>{text}</code>;
+const TEAM = "/api/merchant/team";
+const STAFF = "/api/merchant/business/staff";
+
 /**
- * Merchant team and staff paths that are registered.
+ * User management: invite staff and set their access.
  */
 const UserManagement = () => {
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#invite", label: "Invite" },
-    { href: "#staff", label: "Staff" },
-    { href: "#access", label: "Access and approvals" },
+    { href: "#guide-invite", label: "Add a staff member" },
+    { href: "#guide-change", label: "Change or remove access" },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-invite", label: "Invitations", depth: 2 },
+    { href: "#ref-staff", label: "Staff", depth: 2 },
+    { href: "#ref-access", label: "Access and approvals", depth: 2 },
   ];
 
-  const inviteExample = `{
+  return (
+    <>
+      <SEO
+        title="User Management API - Scan Africa Documentation"
+        description="Invite staff, list members, change roles, and approve team requests on the Scan business API."
+        keywords="user management API, team members, staff roles, Scan user management"
+        url="https://ottoafrica.com/docs/user-management"
+      />
+      <DocsLayout currentPage="/docs/user-management" onThisPageItems={onThisPageItems}>
+        <div className="docs-content">
+          <PageIntro
+            eyebrow="Identity"
+            title="User management"
+            lead="Invite people to a business and set what each person can do."
+          />
+
+          <Facts
+            items={[
+              { label: "Paths", value: <>{c(TEAM)} and {c(STAFF)}.</> },
+              { label: "Sign in", value: "Business session." },
+              { label: "Invites", value: "Expire after 72 hours." },
+            ]}
+          />
+
+          <Part id="guide-invite" label="Guide" title="Add a staff member">
+            Invite by email or phone, then let the person accept.
+          </Part>
+          <Steps>
+            <Step title="See the roles" optional call={{ method: "GET", path: `${TEAM}/role-defaults`, href: "#ref-access" }}>
+              <p>Read the default access of each role.</p>
+            </Step>
+            <Step title="Send the invite" call={{ method: "POST", path: `${TEAM}/invite`, href: "#ref-invite-call" }}>
+              <p>Send one or more people with a role. Each result has an {c("invite_url")}.</p>
+            </Step>
+            <Step title="Follow the invite" call={{ method: "GET", path: `${TEAM}/invitations`, href: "#ref-invite" }}>
+              <p>Resend an invite that expired, or withdraw one that you do not need.</p>
+            </Step>
+          </Steps>
+
+          <Part id="guide-change" label="Guide" title="Change or remove access">
+            Change the role or the access of a member, or remove the member.
+          </Part>
+          <Steps>
+            <Step title="Change the role" call={{ method: "PUT", path: `${STAFF}/:userId/role`, href: "#ref-staff" }}>
+              <p>Send {c("role")} or {c("role_id")}.</p>
+            </Step>
+            <Step title="Check before you remove" call={{ method: "GET", path: `${STAFF}/:userId/remove-preview`, href: "#ref-staff" }}>
+              <p>The preview shows what the removal changes.</p>
+            </Step>
+            <Step title="Remove the member" call={{ method: "DELETE", path: `${STAFF}/:userId`, href: "#ref-staff" }}>
+              <p>The person can no longer use the business.</p>
+            </Step>
+          </Steps>
+
+          <Part id="reference" label="Reference" title="Calls">
+            All calls need a business session.
+          </Part>
+
+          <h3 className="docs-ref-group" id="ref-invite">Invitations</h3>
+          <EndpointRef
+            id="ref-invite-call"
+            method="POST"
+            path={`${TEAM}/invite`}
+            summary="Invites one or more people. Each person needs an email or a phone."
+            body={[
+              { name: "invitees", type: "object[]", required: true, description: <>One or more people. {c("team_members")} is the same field.</> },
+              { name: "invitees[].email", type: "string", description: <>Send {c("email")} or {c("phone")}.</> },
+              { name: "invitees[].phone", type: "string", description: <>{c("phone_number")} is the same field.</> },
+              { name: "invitees[].role", type: "string", description: <>The role name. Or send {c("role_id")}.</> },
+              { name: "invitees[].firstname", type: "string", description: "The first name." },
+              { name: "invitees[].lastname", type: "string", description: "The last name." },
+              { name: "invitees[].location_id", type: "string", description: "The location of the person." },
+              { name: "location_id", type: "string", description: "The location for invitees that do not have one." },
+            ]}
+            request={`{
   "invitees": [
     {
       "email": "ama@example.com",
@@ -26,76 +106,7 @@ const UserManagement = () => {
       "role": "cashier"
     }
   ]
-}`;
-
-  return (
-    <>
-      <SEO
-        title="User Management API - Scan Africa API Documentation"
-        description="Invite staff, list members, change roles, and approve team requests on the Scan merchant API."
-        keywords="user management API, team members, staff roles, Scan user management"
-        url="https://ottoafrica.com/docs/user-management"
-      />
-      <DocsLayout
-        currentPage="/docs/user-management"
-        onThisPageItems={onThisPageItems}
-        nutshell="Staff live on the team and business staff paths. Invite by email or phone, then set a role."
-      >
-        <div className="docs-content">
-          <h1 id="overview">User management</h1>
-
-          <DocsOpener
-            lead="User management invites people onto one merchant business and sets what they can do."
-            when="Use this page to invite staff, resend an invite, change a role, or approve a request. Use Identity API keys for a partner server. Use customer register for end users."
-            why="Money operations need named people. Scan stores them on the business."
-            how="Authenticate as a merchant. POST /api/merchant/team/invite. List staff with GET /api/merchant/business/staff. Change a role with PUT .../role."
-          />
-
-          <h2 id="invite">Invite</h2>
-          <p>
-            Send <code>invitees</code> or <code>team_members</code>, at least
-            one person. Each person can set <code>email</code> or{" "}
-            <code>phone</code> / <code>phone_number</code>, plus optional{" "}
-            <code>role</code>, <code>role_id</code>, <code>location_id</code>,{" "}
-            <code>firstname</code>, and <code>lastname</code>. A top-level{" "}
-            <code>location_id</code> applies to invitees that omit their own.
-          </p>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/merchant/team/invite</code></td>
-                <td>Invite one or more people</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/merchant/team/invitations</code></td>
-                <td>List invitations</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/merchant/team/invitations/:public_id/resend</code></td>
-                <td>Resend one invitation</td>
-              </tr>
-              <tr>
-                <td><code>DELETE</code></td>
-                <td><code>/api/merchant/team/invitations/:public_id</code></td>
-                <td>Withdraw an invitation</td>
-              </tr>
-            </tbody>
-          </table>
-          <EndpointRef
-            method="POST"
-            path="/api/merchant/team/invite"
-            summary="Invites staff. Each invitee needs an email or a phone. role is optional."
-            request={inviteExample}
+}`}
             response={`{
   "message": "success",
   "data": {
@@ -113,92 +124,44 @@ const UserManagement = () => {
   }
 }`}
             states={[
-              { code: "200 success", tone: "ok", detail: "results[].success is true. The invite expires in 72 hours." },
-              { code: "200 failed invitee", tone: "error", detail: "That invitee’s result has success false and an error. Other invitees can still succeed." },
-              { code: "400", tone: "error", detail: "invitees is empty, or this merchant has no active business." },
+              { code: "200 success", tone: "ok", detail: "results[].success is true." },
+              { code: "200 failed invitee", tone: "error", detail: "That result has success false and an error. The other invites can still go." },
+              { code: "400", tone: "error", detail: "invitees is empty, or the user has no active business." },
+            ]}
+          />
+          <SimpleTable
+            head={["Call", "What it does"]}
+            rows={[
+              [c(`GET ${TEAM}/invitations`), "Lists the invitations."],
+              [c(`POST ${TEAM}/invitations/:public_id/resend`), "Sends one invitation again."],
+              [c(`DELETE ${TEAM}/invitations/:public_id`), "Withdraws one invitation."],
             ]}
           />
 
-          <h2 id="staff">Staff</h2>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/merchant/team/me</code></td>
-                <td>The signed-in member</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/merchant/business/staff</code></td>
-                <td>List staff</td>
-              </tr>
-              <tr>
-                <td><code>PUT</code></td>
-                <td><code>/api/merchant/business/staff/:userId/role</code></td>
-                <td>Set <code>role</code> or <code>role_id</code></td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/merchant/business/staff/:userId/remove-preview</code></td>
-                <td>What removing this person changes</td>
-              </tr>
-              <tr>
-                <td><code>DELETE</code></td>
-                <td><code>/api/merchant/business/staff/:userId</code></td>
-                <td>Remove a staff user</td>
-              </tr>
-            </tbody>
-          </table>
+          <h3 className="docs-ref-group" id="ref-staff">Staff</h3>
+          <SimpleTable
+            head={["Call", "What it does"]}
+            rows={[
+              [c(`GET ${TEAM}/me`), "Reads the signed-in member."],
+              [c(`GET ${STAFF}`), "Lists the staff."],
+              [c(`PUT ${STAFF}/:userId/role`), <>Sets {c("role")} or {c("role_id")}.</>],
+              [c(`GET ${STAFF}/:userId/remove-preview`), "Shows what the removal changes."],
+              [c(`DELETE ${STAFF}/:userId`), "Removes a staff member."],
+            ]}
+          />
 
-          <h2 id="access">Access and approvals</h2>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/merchant/team/role-defaults</code></td>
-                <td>Default permissions for roles</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/merchant/team/members/:userId/access</code></td>
-                <td>Read one member’s access</td>
-              </tr>
-              <tr>
-                <td><code>PUT</code></td>
-                <td><code>/api/merchant/team/members/:userId/access</code></td>
-                <td>Update that access</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/merchant/team/approvals</code></td>
-                <td>List pending approvals</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/merchant/team/approvals/:id/approve</code></td>
-                <td>Approve</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/merchant/team/approvals/:id/decline</code></td>
-                <td>Decline</td>
-              </tr>
-            </tbody>
-          </table>
+          <h3 className="docs-ref-group" id="ref-access">Access and approvals</h3>
+          <SimpleTable
+            head={["Call", "What it does"]}
+            rows={[
+              [c(`GET ${TEAM}/role-defaults`), "Reads the default access of each role."],
+              [c(`GET ${TEAM}/members/:userId/access`), "Reads the access of one member."],
+              [c(`PUT ${TEAM}/members/:userId/access`), "Changes the access of one member."],
+              [c(`GET ${TEAM}/approvals`), "Lists the requests that wait for approval."],
+              [c(`POST ${TEAM}/approvals/:id/approve`), "Approves a request."],
+              [c(`POST ${TEAM}/approvals/:id/decline`), "Declines a request."],
+            ]}
+          />
         </div>
       </DocsLayout>
     </>

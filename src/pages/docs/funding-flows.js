@@ -2,15 +2,15 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
-import DocsOpener from "../../components/DocsOpener";
 import EndpointRef from "../../components/EndpointRef";
+import { PageIntro, Facts, Part, Steps, Step, SimpleTable, Note } from "../../components/docs/Guide";
 import "./docs.css";
 
-/**
- * Read, refresh, and cancel an in-progress funding flow.
- * Every flow starts on /api/money-flow/v1.
- */
-const snapshot = `{
+const c = (text) => <code>{text}</code>;
+const FF = "/api/customer/funding-flows";
+const MF = "/api/money-flow/v1";
+
+const SNAPSHOT = `{
   "message": "success",
   "data": {
     "id": "FL-6ba7b816",
@@ -40,12 +40,37 @@ const snapshot = `{
   }
 }`;
 
+const FLOW_ID = [{ name: "id", type: "string", required: true, description: <>The flow id. It is {c("result.reference")} on the money-flow transaction.</> }];
+
+const INTENT_ROWS = [
+  [c("TOPUP_WALLET"), "Pays into the own Scan wallet of the caller.", "Customer and business"],
+  [c("SAVE_TOPUP"), "Pays into a savings goal.", "Customer"],
+  [c("INVEST_TOPUP"), <>Pays into a fixed deposit. Submit with {c('acknowledgements: ["INVESTMENT_RISK"]')} when the quote asks for it.</>, "Customer"],
+  [c("INVEST_OPEN"), "Opens a new fixed deposit. The same acknowledgement applies.", "Customer"],
+];
+
+const STATUS_ROWS = [
+  [c("PENDING"), "The flow is with MoMo, a card, or the credit after a debit."],
+  [c("SUCCESS"), "The flow is complete. Show the money-flow transaction."],
+  [c("FAILED"), "The payer did not approve, or the processor declined. A late approval can still credit."],
+  [c("REFUND_PENDING"), "A refund is in progress."],
+  [c("REVERSED"), "Scan put the money back."],
+  [c("REVIEW_REQUIRED"), "Scan holds the flow for a person to check."],
+];
+
+/**
+ * Funding flows: the processor record under a money-flow top-up.
+ */
 const FundingFlows = () => {
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#start", label: "Start on money flow" },
-    { href: "#paths", label: "Read, refresh, cancel" },
+    { href: "#guide", label: "Follow a top-up" },
+    { href: "#intents", label: "Top-up intents", depth: 2 },
+    { href: "#statuses", label: "Flow statuses", depth: 2 },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-read", label: "Read a flow", depth: 2 },
+    { href: "#ref-refresh", label: "Refresh", depth: 2 },
+    { href: "#ref-cancel", label: "Cancel", depth: 2 },
   ];
 
   return (
@@ -56,138 +81,113 @@ const FundingFlows = () => {
         keywords="Scan funding flow, wallet top-up, money flow, MoMo, card"
         url="https://ottoafrica.com/docs/funding-flows"
       />
-      <DocsLayout
-        currentPage="/docs/funding-flows"
-        onThisPageItems={onThisPageItems}
-        nutshell="Status of a payment in progress is GET /api/money-flow/v1/transactions/:id. This page is the processor record that read already loads."
-      >
+      <DocsLayout currentPage="/docs/funding-flows" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="overview">Funding flows</h1>
-
-          <DocsOpener
-            lead="A funding flow is the processor record under a money-flow payment that is still with MoMo or a card: legs, checkout URL, and provider reference."
-            when="Poll GET /api/money-flow/v1/transactions/:id for the payment. That read loads this record and returns PROCESSING, AWAITING_USER_ACTION, PENDING_SETTLEMENT, SUCCEEDED, FAILED, or CANCELLED."
-            why="Refresh asks the processor again. Cancel stops a prompt the payer has not approved. POST /api/money-flow/v1/transactions/:id/cancel calls that same stop."
-            how="Submit on /api/money-flow/v1, then poll the transaction id. While it is settling, result.reference is this flow id."
+          <PageIntro
+            eyebrow="Payments"
+            title="Funding flows"
+            lead="A funding flow is the processor record under a top-up that is still with MoMo or a card. It holds the legs, the checkout link, and the provider reference."
+            notFor={
+              <>
+                To show a payment status, read the transaction in <Link to="/docs/transfers#ref-read">Transfers</Link>. Use this page only for processor detail.
+              </>
+            }
           />
 
-          <h2 id="start">Start on money flow</h2>
-          <p>
-            Start the payment on <Link to="/docs/transfers">transfers</Link>:
-          </p>
-          <ul className="list-disc list-inside space-y-2 mb-6">
-            <li>
-              <code>TOPUP_WALLET</code> pays into the caller’s own Scan wallet.
-              A business session can quote this intent.
-            </li>
-            <li>
-              <code>SAVE_TOPUP</code> pays into a savings goal. Customer
-              session.
-            </li>
-            <li>
-              <code>INVEST_TOPUP</code> pays into a fixed-deposit position.
-              Customer session. Submit with{" "}
-              <code>acknowledgements: ["INVESTMENT_RISK"]</code> when the quote
-              asks for it.
-            </li>
-            <li>
-              <code>INVEST_OPEN</code> opens a new fixed deposit. Customer
-              session. Same investment acknowledgement.
-            </li>
-          </ul>
-          <p>
-            The flow id is the <code>id</code> on the snapshot below. When the
-            money-flow transaction is still settling, that id is{" "}
-            <code>result.reference</code>.
-          </p>
-
-          <h2 id="paths">Read, refresh, cancel</h2>
-          <p>
-            Customer and merchant use the same three calls. Replace{" "}
-            <code>customer</code> with <code>merchant</code> on a business
-            session. The caller can only read a flow they own. Refresh and
-            cancel return this same snapshot.
-          </p>
-          <EndpointRef
-            id="flow-read"
-            method="GET"
-            path="/api/customer/funding-flows/:id"
-            summary="Processor snapshot for a flow the caller owns. The payment status to show is GET /api/money-flow/v1/transactions/:id."
-            response={snapshot}
-            states={[
-              { code: "PENDING", tone: "pending", detail: "Still with MoMo, a card, or the credit that follows a debit." },
-              { code: "SUCCESS", tone: "ok", detail: "The flow finished. The money-flow transaction is the record to show." },
-              { code: "FAILED", tone: "failed", detail: "The prompt was not approved, or the processor declined it. A late approval can still credit." },
-              { code: "REFUND_PENDING", tone: "pending", detail: "A refund is in progress." },
-              { code: "REVERSED", tone: "failed", detail: "The money was put back." },
-              { code: "REVIEW_REQUIRED", tone: "error", detail: "Scan is holding the flow for a person to check." },
-              { code: "409 NOT_CANCELLABLE", tone: "error", detail: "Cancel only. The prompt is already with the bank or provider, or the payment has finished." },
+          <Facts
+            items={[
+              { label: "Base path", value: <>{c(FF)}. A business uses {c("/api/merchant/funding-flows")}.</> },
+              { label: "Starts on", value: <>{c(MF)}. You do not create a flow here.</> },
+              { label: "Owner", value: "The caller can read only their own flows." },
             ]}
           />
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/customer/funding-flows/:id</code></td>
-                <td>Snapshot: status, amount, fee, legs, and whether it can be cancelled</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/customer/funding-flows/:id/refresh</code></td>
-                <td>Ask the processor again and return the same snapshot</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/customer/funding-flows/:id/cancel</code></td>
-                <td>Stop a prompt the payer has not approved</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/merchant/funding-flows/:id</code></td>
-                <td>Same snapshot on a business session</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/merchant/funding-flows/:id/refresh</code></td>
-                <td>Refresh a business flow</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/merchant/funding-flows/:id/cancel</code></td>
-                <td>Cancel a business prompt that has not been approved</td>
-              </tr>
-            </tbody>
-          </table>
-          <p>
-            The snapshot includes <code>id</code>, <code>status</code>,{" "}
-            <code>customerStatus</code>, <code>settlement</code>,{" "}
-            <code>status_label</code>, <code>status_detail</code>,{" "}
-            <code>cancellable</code>, <code>product</code>, <code>mode</code>,{" "}
-            <code>amountMinor</code>, <code>currency</code> (<code>GHS</code>),{" "}
-            <code>reason</code>, <code>statusUrl</code>, <code>refreshUrl</code>,
-            and <code>legs</code>. Each leg has <code>kind</code>,{" "}
-            <code>reference</code>, <code>state</code>, <code>providerRef</code>,{" "}
-            <code>correlationId</code>, and <code>checkoutUrl</code>. A fee is{" "}
-            <code>feeMinor</code> when one was charged.
-          </p>
-          <p>
-            Cancel returns <code>409</code> <code>NOT_CANCELLABLE</code> once
-            the payment is already with the bank or provider, or once it has
-            finished. A late approval after cancel is still credited.
-          </p>
-          <p>
-            The payment status to show is{" "}
-            <code>GET /api/money-flow/v1/transactions/:id</code>. HTTP 202
-            means accepted and not yet finished. That read maps this snapshot
-            into the money-flow status.
-          </p>
+
+          <Part id="guide" label="Guide" title="Follow a top-up">
+            Start the top-up on money flow. Use the flow calls only for processor detail.
+          </Part>
+          <Steps>
+            <Step title="Start the top-up" call={{ method: "POST", path: `${MF}/transactions`, href: "/docs/transfers#ref-submit" }}>
+              <p>
+                Quote and submit a top-up intent as in <Link to="/docs/transfers">Transfers</Link>. See <a href="#intents">Top-up intents</a>.
+              </p>
+            </Step>
+            <Step title="Show the transaction status" call={{ method: "GET", path: `${MF}/transactions/:id`, href: "/docs/transfers#ref-read" }}>
+              <p>
+                Read the transaction until its status is final. This read loads the flow and maps it to the money-flow status.
+              </p>
+            </Step>
+            <Step title="Read the flow when you need detail" optional call={{ method: "GET", path: `${FF}/:id`, href: "#ref-read" }}>
+              <p>
+                While the transaction settles, {c("result.reference")} is the flow id. The flow shows each leg and the checkout link.
+              </p>
+            </Step>
+            <Step title="Refresh or cancel" optional call={{ method: "POST", path: `${FF}/:id/cancel`, href: "#ref-cancel" }}>
+              <p>Refresh asks the processor again. Cancel stops a prompt that the payer did not approve.</p>
+            </Step>
+          </Steps>
+
+          <h3 id="intents">Top-up intents</h3>
+          <SimpleTable head={["Intent", "What it does", "Session"]} rows={INTENT_ROWS} />
+
+          <h3 id="statuses">Flow statuses</h3>
+          <p>Show the money-flow status to the person. These are the processor statuses.</p>
+          <SimpleTable head={["Status", "Meaning"]} rows={STATUS_ROWS} />
+
+          <Part id="reference" label="Reference" title="Calls">
+            Customer and business use the same three calls. On a business session, replace {c("customer")} with {c("merchant")} in the path.
+          </Part>
+
+          <EndpointRef
+            id="ref-read"
+            method="GET"
+            path={`${FF}/:id`}
+            summary="Reads the flow. This read does not change the flow."
+            pathParams={FLOW_ID}
+            returns={[
+              { name: "status", type: "string", description: <>See <a href="#statuses">Flow statuses</a>.</> },
+              { name: "cancellable", type: "boolean", description: "True while the cancel call can stop the prompt." },
+              { name: "product", type: "string", description: <>For example {c("WALLET")}.</> },
+              { name: "mode", type: "string", description: <>For example {c("MOMO")}.</> },
+              { name: "amountMinor", type: "integer", description: "The amount in pesewas." },
+              { name: "feeMinor", type: "integer", description: "The fee, only when Scan charged one." },
+              { name: "legs", type: "object[]", description: <>Each leg has {c("kind")}, {c("reference")}, {c("state")}, {c("providerRef")}, {c("correlationId")}, and {c("checkoutUrl")}.</> },
+              { name: "statusUrl", type: "string", description: "The path of this read." },
+              { name: "refreshUrl", type: "string", description: "The path of the refresh call." },
+            ]}
+            response={SNAPSHOT}
+            states={[
+              { code: "PENDING", tone: "pending", detail: "The flow is with MoMo, a card, or the credit." },
+              { code: "SUCCESS", tone: "ok", detail: "The flow is complete." },
+              { code: "FAILED", tone: "failed", detail: "The payer did not approve, or the processor declined." },
+              { code: "REFUND_PENDING", tone: "pending", detail: "A refund is in progress." },
+              { code: "REVERSED", tone: "failed", detail: "Scan put the money back." },
+              { code: "REVIEW_REQUIRED", tone: "error", detail: "A person must check the flow." },
+            ]}
+          />
+          <EndpointRef
+            id="ref-refresh"
+            method="POST"
+            path={`${FF}/:id/refresh`}
+            summary="Asks the processor again and continues steps that the payer approved. Send an empty body. Returns the same object as the read."
+            pathParams={FLOW_ID}
+            response={SNAPSHOT}
+            states={[{ code: "200", tone: "ok", detail: "The object shows the latest processor state." }]}
+          />
+          <EndpointRef
+            id="ref-cancel"
+            method="POST"
+            path={`${FF}/:id/cancel`}
+            summary={<>Stops a MoMo or card prompt that the payer did not approve. Send an empty body. {c(`POST ${MF}/transactions/:id/cancel`)} does the same.</>}
+            pathParams={FLOW_ID}
+            response={SNAPSHOT}
+            states={[
+              { code: "200", tone: "ok", detail: "Scan stopped the prompt." },
+              { code: "409 NOT_CANCELLABLE", tone: "error", detail: "The payment is with the bank or provider, or it is complete." },
+            ]}
+          />
+          <Note tone="warning">
+            <p>A late approval after a cancel still credits the money.</p>
+          </Note>
         </div>
       </DocsLayout>
     </>

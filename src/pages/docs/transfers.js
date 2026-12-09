@@ -2,35 +2,29 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
-import CodeBlock from "../../components/CodeBlock";
 import EndpointRef from "../../components/EndpointRef";
-import DocsOpener from "../../components/DocsOpener";
+import {
+  PageIntro,
+  Facts,
+  Part,
+  Steps,
+  Step,
+  ExampleSwitcher,
+  SimpleTable,
+  Note,
+} from "../../components/docs/Guide";
 import "./docs.css";
 
-/**
- * Canonical money movement for customers and businesses.
- */
-const Transfers = () => {
-  const onThisPageItems = [
-    { href: "#overview", label: "Overview" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#quote", label: "Quote" },
-    { href: "#verify", label: "PIN" },
-    { href: "#submit", label: "Submit" },
-    { href: "#read", label: "Read" },
-    { href: "#intents", label: "Quote requests" },
-    { href: "#lookup", label: "Lookup" },
-    { href: "#earlier", label: "Earlier payout paths" },
-  ];
+const BASE = "/api/money-flow/v1";
 
-  const quoteExample = `{
+const QUOTE_REQUEST = `{
   "intent": "SEND_SCAN",
   "subject_ref": { "type": "SCAN_TAG", "id": "ama" },
   "amount_minor": 2000,
   "source_id": "src_wallet"
 }`;
 
-  const quoteResponse = `{
+const QUOTE_RESPONSE = `{
   "message": "success",
   "data": {
     "quote_id": "qt_6ba7b810-9dad-11d1-80b4-00c04fd430c8",
@@ -51,12 +45,27 @@ const Transfers = () => {
   }
 }`;
 
-  const pinResponse = `{
+const PIN_REQUEST = `{
+  "method": "PIN",
+  "credential": "147258",
+  "quote_id": "qt_6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+}`;
+
+const PIN_RESPONSE = `{
   "message": "success",
   "data": { "auth_token": "6ba7b814-9dad-11d1-80b4-00c04fd430c8" }
 }`;
 
-  const submitResponse = `{
+const SUBMIT_REQUEST = `{
+  "intent": "SEND_SCAN",
+  "subject_ref": { "type": "SCAN_CUSTOMER", "id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8" },
+  "quote_id": "qt_6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+  "source_id": "src_wallet",
+  "auth_token": "6ba7b814-9dad-11d1-80b4-00c04fd430c8",
+  "note": "Lunch"
+}`;
+
+const TRANSACTION_RESPONSE = `{
   "message": "success",
   "data": {
     "txn_id": "mf_6ba7b815",
@@ -73,462 +82,497 @@ const Transfers = () => {
   }
 }`;
 
-  const errorResponse = `{
+const ERROR_RESPONSE = `{
   "error": true,
   "code": "AUTH_FAILED",
   "message": "Wrong PIN.",
   "errors": { "code": ["AUTH_FAILED"] }
 }`;
 
-  const pinExample = `{
-  "method": "PIN",
-  "credential": "147258",
-  "quote_id": "qt_..."
-}`;
-
-  const submitExample = `{
+/** One example quote body for each intent. */
+const QUOTE_EXAMPLES = [
+  {
+    label: "SEND_SCAN",
+    note: "Send to a Scan customer or business by tag.",
+    code: `{
   "intent": "SEND_SCAN",
-  "subject_ref": { "type": "SCAN_CUSTOMER", "id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8" },
-  "quote_id": "qt_...",
+  "subject_ref": { "type": "SCAN_TAG", "id": "ama" },
+  "amount_minor": 2000,
   "source_id": "src_wallet",
-  "auth_token": "<from PIN verify>",
-  "note": "Lunch"
-}`;
-
-  const quotePayloads = `[
-  {
-    "intent": "SEND_SCAN",
-    "subject_ref": { "type": "SCAN_TAG", "id": "ama" },
-    "amount_minor": 2000,
-    "source_id": "src_wallet",
-    "extras": { "bill_split_share_id": "share_123" }
+  "extras": { "bill_split_share_id": "share_123" }
+}`,
   },
   {
-    "intent": "PAY_MERCHANT",
-    "subject_ref": { "type": "SCAN_TAG", "id": "shop" },
-    "amount_minor": 5000,
-    "source_id": "src_wallet",
-    "extras": { "promo_code": "WELCOME", "qr_id": "qr_123" }
+    label: "SEND_MOMO",
+    note: "Send to a mobile money number.",
+    code: `{
+  "intent": "SEND_MOMO",
+  "subject_ref": { "type": "MOMO_LOOKUP", "msisdn": "233241234567", "network": "MTN" },
+  "amount_minor": 2000,
+  "source_id": "src_wallet",
+  "extras": { "bill_id": "bill_123" }
+}`,
   },
   {
-    "intent": "FULFIL_PAYMENT_REQUEST",
-    "subject_ref": { "type": "PAYMENT_REQUEST", "id": "req_123" },
-    "amount_minor": 5000,
-    "source_id": "src_wallet",
-    "extras": { "collect_ids": ["col_1", "col_2"] }
+    label: "SEND_BANK",
+    note: "Send to a bank account.",
+    code: `{
+  "intent": "SEND_BANK",
+  "subject_ref": {
+    "type": "BANK_ACCOUNT_LOOKUP",
+    "bank_code": "300302",
+    "bank_name": "Example Bank",
+    "account_number": "1234567890"
+  },
+  "amount_minor": 10000,
+  "source_id": "src_wallet"
+}`,
   },
   {
-    "intent": "SEND_MOMO",
-    "subject_ref": { "type": "MOMO_LOOKUP", "msisdn": "233241234567", "network": "MTN" },
-    "amount_minor": 2000,
-    "source_id": "src_wallet",
-    "extras": { "bill_id": "bill_123" }
+    label: "PAY_MERCHANT",
+    note: "Pay a business by tag. promo_code and qr_id are optional.",
+    code: `{
+  "intent": "PAY_MERCHANT",
+  "subject_ref": { "type": "SCAN_TAG", "id": "shop" },
+  "amount_minor": 5000,
+  "source_id": "src_wallet",
+  "extras": { "promo_code": "WELCOME", "qr_id": "qr_123" }
+}`,
   },
   {
-    "intent": "SEND_BANK",
-    "subject_ref": {
-      "type": "BANK_ACCOUNT_LOOKUP",
-      "bank_code": "300302",
-      "bank_name": "Example Bank",
-      "account_number": "1234567890"
-    },
-    "amount_minor": 10000,
-    "source_id": "src_wallet"
+    label: "FULFIL_PAYMENT_REQUEST",
+    note: "Pay a request that a business sent.",
+    code: `{
+  "intent": "FULFIL_PAYMENT_REQUEST",
+  "subject_ref": { "type": "PAYMENT_REQUEST", "id": "req_123" },
+  "amount_minor": 5000,
+  "source_id": "src_wallet",
+  "extras": { "collect_ids": ["col_1", "col_2"] }
+}`,
   },
   {
-    "intent": "TOPUP_WALLET",
-    "subject_ref": { "type": "SCAN_WALLET", "id": "self" },
-    "amount_minor": 2000,
-    "source_id": "src_wallet"
+    label: "TOPUP_WALLET",
+    note: "Add money to the caller's own wallet.",
+    code: `{
+  "intent": "TOPUP_WALLET",
+  "subject_ref": { "type": "SCAN_WALLET", "id": "self" },
+  "amount_minor": 2000,
+  "source_id": "src_wallet"
+}`,
   },
   {
-    "intent": "GIFT_SELF",
-    "subject_ref": { "type": "GIFT_BRAND", "id": "42" },
-    "amount_minor": 5000,
-    "source_id": "src_wallet",
-    "extras": { "message": "For me" }
+    label: "GIFT_SELF",
+    note: "Buy a gift card for the caller.",
+    code: `{
+  "intent": "GIFT_SELF",
+  "subject_ref": { "type": "GIFT_BRAND", "id": "42" },
+  "amount_minor": 5000,
+  "source_id": "src_wallet",
+  "extras": { "message": "For me" }
+}`,
   },
   {
-    "intent": "GIFT_OTHER",
-    "subject_ref": { "type": "GIFT_BRAND", "id": "42" },
-    "amount_minor": 5000,
-    "source_id": "src_wallet",
-    "extras": {
-      "recipient": { "kind": "PHONE", "value": "233241234567", "name": "Ama" },
-      "message": "Happy birthday",
-      "send_at": "2026-12-25T09:00:00.000Z"
-    }
-  },
-  {
-    "intent": "GIFT_SHARE",
-    "subject_ref": { "type": "USER_GIFT_CARD", "id": "42" },
-    "amount_minor": 2000,
-    "extras": {
-      "recipients": [{ "phone": "233241234567", "amount_minor": 2000 }],
-      "message": "Share"
-    }
-  },
-  {
-    "intent": "SAVE_TOPUP",
-    "subject_ref": { "type": "SAVINGS_GOAL", "id": "goal_123" },
-    "amount_minor": 10000,
-    "source_id": "src_wallet"
-  },
-  {
-    "intent": "INVEST_TOPUP",
-    "subject_ref": { "type": "FIXED_DEPOSIT_POSITION", "id": "pos_123" },
-    "amount_minor": 100000,
-    "source_id": "src_wallet"
-  },
-  {
-    "intent": "WITHDRAW_PLAN",
-    "subject_ref": { "type": "SAVINGS_GOAL", "id": "goal_123" },
-    "amount_minor": 5000,
-    "source_id": "src_wallet"
-  },
-  {
-    "intent": "INVEST_OPEN",
-    "subject_ref": { "type": "NEW_FIXED_DEPOSIT", "id": "new" },
-    "amount_minor": 100000,
-    "source_id": "src_wallet",
-    "extras": {
-      "name": "School fees",
-      "tenor_days": 90,
-      "auto_rollover": false,
-      "capitalize": true,
-      "purpose": "fees"
-    }
-  },
-  {
-    "intent": "INVEST_GIFT",
-    "subject_ref": { "type": "CERTIFICATE_PRODUCT", "id": "CERT01" },
-    "amount_minor": 100000,
-    "extras": {
-      "recipient_phone": "233241234567",
-      "recipient_name": "Ama",
-      "message": "For you",
-      "color_code": "F24F4E"
-    }
+    label: "GIFT_OTHER",
+    note: "Buy a gift card for another person. send_at is optional.",
+    code: `{
+  "intent": "GIFT_OTHER",
+  "subject_ref": { "type": "GIFT_BRAND", "id": "42" },
+  "amount_minor": 5000,
+  "source_id": "src_wallet",
+  "extras": {
+    "recipient": { "kind": "PHONE", "value": "233241234567", "name": "Ama" },
+    "message": "Happy birthday",
+    "send_at": "2026-12-25T09:00:00.000Z"
   }
-]`;
-
-  const submitSubjects = `[
-  {
-    "intent": "SEND_SCAN",
-    "subject_ref": { "type": "SCAN_CUSTOMER", "id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8" }
+}`,
   },
   {
-    "intent": "PAY_MERCHANT",
-    "subject_ref": { "type": "SCAN_BUSINESS", "id": "6ba7b811-9dad-11d1-80b4-00c04fd430c8" }
-  },
-  {
-    "intent": "SEND_MOMO",
-    "subject_ref": { "type": "MOMO_BENEFICIARY", "id": "6ba7b812-9dad-11d1-80b4-00c04fd430c8" }
-  },
-  {
-    "intent": "SEND_BANK",
-    "subject_ref": { "type": "BANK_BENEFICIARY", "id": "6ba7b813-9dad-11d1-80b4-00c04fd430c8" }
+    label: "GIFT_SHARE",
+    note: "Share value from a gift card the caller owns. The card is the source. Do not send source_id, or send src_gift_ plus the card id.",
+    code: `{
+  "intent": "GIFT_SHARE",
+  "subject_ref": { "type": "USER_GIFT_CARD", "id": "42" },
+  "amount_minor": 2000,
+  "extras": {
+    "recipients": [{ "phone": "233241234567", "amount_minor": 2000 }],
+    "message": "Share"
   }
-]`;
+}`,
+  },
+  {
+    label: "SAVE_TOPUP",
+    note: "Add money to a savings goal.",
+    code: `{
+  "intent": "SAVE_TOPUP",
+  "subject_ref": { "type": "SAVINGS_GOAL", "id": "goal_123" },
+  "amount_minor": 10000,
+  "source_id": "src_wallet"
+}`,
+  },
+  {
+    label: "WITHDRAW_PLAN",
+    note: "Take money out of a savings goal or a fixed deposit.",
+    code: `{
+  "intent": "WITHDRAW_PLAN",
+  "subject_ref": { "type": "SAVINGS_GOAL", "id": "goal_123" },
+  "amount_minor": 5000,
+  "source_id": "src_wallet"
+}`,
+  },
+  {
+    label: "INVEST_OPEN",
+    note: "Open a new fixed deposit.",
+    code: `{
+  "intent": "INVEST_OPEN",
+  "subject_ref": { "type": "NEW_FIXED_DEPOSIT", "id": "new" },
+  "amount_minor": 100000,
+  "source_id": "src_wallet",
+  "extras": {
+    "name": "School fees",
+    "tenor_days": 90,
+    "auto_rollover": false,
+    "capitalize": true,
+    "purpose": "fees"
+  }
+}`,
+  },
+  {
+    label: "INVEST_TOPUP",
+    note: "Add money to a fixed deposit.",
+    code: `{
+  "intent": "INVEST_TOPUP",
+  "subject_ref": { "type": "FIXED_DEPOSIT_POSITION", "id": "pos_123" },
+  "amount_minor": 100000,
+  "source_id": "src_wallet"
+}`,
+  },
+  {
+    label: "INVEST_GIFT",
+    note: "Give an investment certificate. This intent pays from MoMo, not from src_wallet.",
+    code: `{
+  "intent": "INVEST_GIFT",
+  "subject_ref": { "type": "CERTIFICATE_PRODUCT", "id": "CERT01" },
+  "amount_minor": 100000,
+  "extras": {
+    "recipient_phone": "233241234567",
+    "recipient_name": "Ama",
+    "message": "For you",
+    "color_code": "F24F4E"
+  }
+}`,
+  },
+];
+
+const c = (text) => <code>{text}</code>;
+
+/** What the quote sends, what the submit sends, and the extras each intent accepts. */
+const INTENT_ROWS = [
+  ["SEND_SCAN", "Both", c("SCAN_TAG"), <>{c("SCAN_CUSTOMER")} or {c("SCAN_BUSINESS")} (UUID)</>, <>{c("bill_split_share_id")}, {c("bill_id")}, {c("escrow")}</>],
+  ["SEND_MOMO", "Both", c("MOMO_LOOKUP"), <>{c("MOMO_BENEFICIARY")} (UUID from the quote)</>, c("bill_id")],
+  ["SEND_BANK", "Both", c("BANK_ACCOUNT_LOOKUP"), <>{c("BANK_BENEFICIARY")} (UUID from the quote)</>, c("bill_id")],
+  ["TOPUP_WALLET", "Both", <>{c("SCAN_WALLET")}, id {c("self")}</>, "Same as quote", "None"],
+  ["PAY_MERCHANT", "Customer", c("SCAN_TAG"), <>{c("SCAN_BUSINESS")} (UUID)</>, <>{c("promo_code")}, {c("escrow")}, {c("collect_request_id")}, {c("collect_ids")}, {c("qr_id")}</>],
+  ["FULFIL_PAYMENT_REQUEST", "Customer", c("PAYMENT_REQUEST"), "Same as quote", <>Same as {c("PAY_MERCHANT")}</>],
+  ["GIFT_SELF", "Customer", <>{c("GIFT_BRAND")} (number)</>, "Same as quote", <>{c("message")}</>],
+  ["GIFT_OTHER", "Customer", <>{c("GIFT_BRAND")} (number)</>, "Same as quote", <>{c("recipient")}, {c("message")}, {c("send_at")}</>],
+  ["GIFT_SHARE", "Customer", <>{c("USER_GIFT_CARD")} (number)</>, "Same as quote", <>{c("recipients")} (1 to 20), {c("message")}</>],
+  ["SAVE_TOPUP", "Customer", c("SAVINGS_GOAL"), "Same as quote", "None"],
+  ["WITHDRAW_PLAN", "Customer", <>{c("SAVINGS_GOAL")} or {c("FIXED_DEPOSIT_POSITION")}</>, "Same as quote", "None"],
+  ["INVEST_OPEN", "Customer", <>{c("NEW_FIXED_DEPOSIT")}, id {c("new")}</>, "Same as quote", <>{c("name")}, {c("tenor_days")}, {c("auto_rollover")}, {c("capitalize")}, {c("purpose")}</>],
+  ["INVEST_TOPUP", "Customer", c("FIXED_DEPOSIT_POSITION"), "Same as quote", "None"],
+  ["INVEST_GIFT", "Customer", <>{c("CERTIFICATE_PRODUCT")} (code, 1 to 8 characters)</>, "Same as quote", <>{c("recipient_phone")}, {c("recipient_name")}, {c("message")}, {c("color_code")}, {c("recipient_kyc")}</>],
+].map(([intent, who, ...rest]) => [
+  <>
+    {c(intent)}
+    <br />
+    <span className="docs-tag">{who === "Both" ? "Customer and business" : "Customer"}</span>
+  </>,
+  ...rest,
+]);
+
+/** What the app shows the person for each status. */
+const STATUS_ROWS = [
+  [c("SUCCEEDED"), "200", "Show success. The transaction is complete."],
+  [c("PROCESSING"), "202", "Show “Sending”. Read the transaction again later."],
+  [c("PENDING_SETTLEMENT"), "202", "Show “Sending”. Settlement is not complete."],
+  [c("AWAITING_USER_ACTION"), "200", <>Tell the payer to approve the MoMo prompt or finish card checkout. Read {c("user_action")}.</>],
+  [c("CREATED"), "200", "Show “Sending”. Scan recorded the transaction and did not send it yet."],
+  [c("FAILED"), "200", <>Show the failure. Read {c("failure.retryable")} before you get a new quote.</>],
+  [c("EXPIRED"), "200", "Show that the time ended. Get a new quote."],
+  [c("CANCELLED"), "200", "Show that the payer cancelled the prompt."],
+];
+
+const LOOKUP_ROWS = [
+  [c("POST"), c(`${BASE}/destinations/resolve`), <>Find a Scan person by phone, email, name, or tag. Body: {c("query")}.</>],
+  [c("GET"), c(`${BASE}/destinations/recents`), "List the recent recipients of the caller."],
+  [c("POST"), c(`${BASE}/momo/resolve`), <>Get the name on a MoMo number. Body: {c("msisdn")}, {c("network")}.</>],
+  [c("POST"), c(`${BASE}/banks/resolve`), <>Get the name on a bank account. Body: {c("bank_code")}, {c("account_number")}.</>],
+  [c("GET"), c(`${BASE}/banks`), "List the banks."],
+  [c("GET"), c(`${BASE}/wallet`), "Read the customer wallet."],
+  [c("GET"), c(`${BASE}/funding-sources`), "List the sources the customer can pay from."],
+  [c("GET"), c(`${BASE}/readiness`), "Find which rails can move money now."],
+];
+
+const MORE_ROWS = [
+  [c("GET"), c(`${BASE}/transactions?idempotency_key=`), "Find a transaction by its Idempotency-Key."],
+  [c("GET"), c(`${BASE}/transactions/pending`), "List the transactions that are not complete."],
+  [c("POST"), c(`${BASE}/transactions/:id/retry-prompt`), "Send the MoMo prompt again. Customer session only."],
+  [c("POST"), c(`${BASE}/transactions/:id/cancel`), "Cancel a prompt that the payer did not approve. Customer session only."],
+];
+
+const LEGACY_ROWS = [
+  [c("POST"), c("/api/merchant/transfer"), "Create a merchant payout."],
+  [c("GET"), c("/api/merchant/transfer/:id"), "Read that payout."],
+  [c("POST"), c("/api/merchant/transfer/:id/settle"), "Settle a pay-later payout."],
+  [c("POST"), c("/api/merchant/external-transfers/momo/validate"), "Get the name on a MoMo number before a legacy payout."],
+];
+
+/**
+ * Transfers: one API for every money movement. Guide first, then reference.
+ */
+const Transfers = () => {
+  const onThisPageItems = [
+    { href: "#overview", label: "Overview" },
+    { href: "#guide", label: "Send money" },
+    { href: "#show-status", label: "Show the status", depth: 2 },
+    { href: "#intents", label: "Choose an intent", depth: 2 },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-quote", label: "Create a quote", depth: 2 },
+    { href: "#ref-verify", label: "Check the PIN", depth: 2 },
+    { href: "#ref-submit", label: "Submit", depth: 2 },
+    { href: "#ref-read", label: "Read a transaction", depth: 2 },
+    { href: "#ref-lookup", label: "Lookups", depth: 2 },
+    { href: "#ref-more", label: "Other calls", depth: 2 },
+    { href: "#ref-errors", label: "Errors", depth: 2 },
+    { href: "#ref-legacy", label: "Earlier payout paths", depth: 2 },
+  ];
 
   return (
     <>
       <SEO
         title="Transfers API - Scan Africa Documentation"
-        description="Move money with the Scan money-flow API: quote, PIN, then submit. Internal sends stay in progress until the recipient is credited."
+        description="Move money with the Scan money-flow API. Get a quote, check the PIN, then submit."
         keywords="Scan transfers, money flow, wallet transfer, mobile money, bank payout"
         url="https://ottoafrica.com/docs/transfers"
       />
-      <DocsLayout
-        currentPage="/docs/transfers"
-        onThisPageItems={onThisPageItems}
-        nutshell="One money API for customers and businesses: quote, confirm the PIN, then submit. HTTP 202 means the send is accepted and not finished."
-      >
+      <DocsLayout currentPage="/docs/transfers" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="overview">Transfers</h1>
-
-          <DocsOpener
-            lead="Transfers, pays, gifts, savings, and investments all go through /api/money-flow/v1. The same three calls serve a customer session and a business session."
-            when="Use this API when money moves: Scan-to-Scan, MoMo, bank, a merchant pay, a gift card, a plan, or a fixed deposit. Use Payments collect when a business is requesting money. Use Bill splits or Escrow when the send is shared or held."
-            why="Quote, PIN, and submit stay in that order. The quote names the fee and the person. Submit does not report success for an internal send until the recipient is credited."
-            how="GET readiness if you need open rails. POST quotes. POST auth/verify with the PIN. POST transactions with an Idempotency-Key header. Poll the transaction when the response is 202."
+          <PageIntro
+            eyebrow="Payments"
+            title="Transfers"
+            lead="Use one API to move money. Sends, merchant pays, gift cards, savings, and investments use the same three calls."
+            notFor={
+              <>
+                To ask a customer for money, use <Link to="/docs/payments">Payments</Link>. To split or hold a payment, use{" "}
+                <Link to="/docs/bill-splits">Bill splits</Link> or <Link to="/docs/escrow">Escrow</Link>.
+              </>
+            }
           />
 
-          <p>
-            Base path: <code>/api/money-flow/v1</code>. Amounts are pesewas.
-            A business session can quote <code>SEND_SCAN</code>,{" "}
-            <code>SEND_MOMO</code>, <code>SEND_BANK</code>, and{" "}
-            <code>TOPUP_WALLET</code>. Other intents are customer payments.
-          </p>
-          <p>
-            Related: <Link to="/docs/payments">payments</Link>,{" "}
-            <Link to="/docs/pin">transaction PIN</Link>,{" "}
-            <Link to="/docs/bill-splits">bill splits</Link>, and{" "}
-            <Link to="/docs/escrow">escrow</Link>.
-          </p>
+          <Facts
+            items={[
+              { label: "Base path", value: c(BASE) },
+              { label: "Sign in", value: <>Bearer API key. See <Link to="/docs/authentication">Authentication</Link>.</> },
+              { label: "Amounts", value: <>Pesewas. {c("2000")} is GHS 20.00.</> },
+              { label: "Sessions", value: "Customer or business. A business can use four intents." },
+            ]}
+          />
 
-          <h2 id="quote">Quote</h2>
+          <Part id="guide" label="Guide" title="Send money">
+            Do these steps in this order. Each step links to its call in the reference.
+          </Part>
+
+          <Steps>
+            <Step title="Confirm the recipient" optional call={{ method: "POST", path: `${BASE}/momo/resolve`, href: "#ref-lookup" }}>
+              <p>Show the recipient name to the person before they pay.</p>
+              <p>Use the lookup calls for a Scan person, a MoMo number, or a bank account.</p>
+            </Step>
+            <Step title="Get a quote" call={{ method: "POST", path: `${BASE}/quotes`, href: "#ref-quote" }}>
+              <p>
+                Send the intent, the recipient, and the amount. The quote gives the fee and the total.
+              </p>
+              <p>
+                Show {c("total_debit_minor")} to the person. The quote expires after five minutes.
+              </p>
+            </Step>
+            <Step title="Check the PIN" call={{ method: "POST", path: `${BASE}/auth/verify`, href: "#ref-verify" }}>
+              <p>Send the six-digit transaction PIN with the {c("quote_id")}.</p>
+              <p>You get an {c("auth_token")}. Use it one time, in the next two minutes.</p>
+            </Step>
+            <Step title="Submit the transaction" call={{ method: "POST", path: `${BASE}/transactions`, href: "#ref-submit" }}>
+              <p>
+                Send the {c("quote_id")} and the {c("auth_token")}. Put a new UUID in the {c("Idempotency-Key")} header.
+              </p>
+              <p>
+                If the submit times out, find it by that key. Do not submit again before you look.
+              </p>
+            </Step>
+            <Step title="Wait for the final status" call={{ method: "GET", path: `${BASE}/transactions/:id`, href: "#ref-read" }}>
+              <p>
+                HTTP 202 means Scan accepted the transaction. The money did not arrive yet.
+              </p>
+              <p>
+                Read the transaction again until the status is final. Show success only for {c("SUCCEEDED")}.
+              </p>
+            </Step>
+          </Steps>
+
+          <h3 id="show-status">Show the status</h3>
+          <p>The submit and the read return the same body. Use {c("status")} to choose what the app shows.</p>
+          <SimpleTable head={["Status", "HTTP", "What to show"]} rows={STATUS_ROWS} />
+
+          <h3 id="intents">Choose an intent</h3>
+          <p>
+            The {c("intent")} tells Scan what the money is for. The intent sets the shape of {c("subject_ref")} and the keys that {c("extras")} accepts.
+          </p>
+          <p>
+            Some intents use a different {c("subject_ref")} on submit. For example, you quote {c("SEND_SCAN")} with a tag. You submit it with the UUID of the customer or business.
+          </p>
+          <SimpleTable head={["Intent", "Quote subject_ref", "Submit subject_ref", "extras keys"]} rows={INTENT_ROWS} />
+          <Note title="Rules for extras">
+            <p>Every intent also accepts {c("acks")} in {c("extras")}. Scan rejects any other key.</p>
+            <p>A business session gets {c("422 PRODUCT_UNAVAILABLE")} for an intent with the Customer tag.</p>
+          </Note>
+          <p>Pick an intent to see its quote body.</p>
+          <ExampleSwitcher examples={QUOTE_EXAMPLES} />
+
+          <Part id="reference" label="Reference" title="Calls">
+            What each call takes and what it returns.
+          </Part>
+
           <EndpointRef
-            id="quote-call"
+            id="ref-quote"
             method="POST"
-            path="/api/money-flow/v1/quotes"
-            summary="Prices the payment. The quote resolves who receives the money. source_id defaults to src_wallet. extras is optional. A quote expires after five minutes."
-            request={quoteExample}
-            response={quoteResponse}
-            responseNote="eta.kind is INSTANT or MINUTES. required_acks is INVESTMENT_RISK or ESCROW_TERMS when the payment needs an acknowledgement. shortfall_minor is what the wallet is missing."
+            path={`${BASE}/quotes`}
+            summary="Creates a quote. The quote finds the recipient and gives the fee. A quote expires after five minutes."
+            body={[
+              { name: "intent", type: "string", required: true, description: <>What the money is for. See <a href="#intents">Choose an intent</a>.</> },
+              { name: "subject_ref", type: "object", required: true, description: <>Who or what gets the money. The intent sets the shape.</> },
+              { name: "amount_minor", type: "integer", required: true, description: "The amount in pesewas." },
+              { name: "source_id", type: "string", description: <>Where the money comes from. The default is {c("src_wallet")}.</> },
+              { name: "extras", type: "object", description: "More fields for the intent. Scan rejects a key that the intent does not accept." },
+            ]}
+            returns={[
+              { name: "quote_id", type: "string", description: "Send this to the PIN check and to the submit." },
+              { name: "fee_minor", type: "integer", description: "The fee in pesewas." },
+              { name: "total_debit_minor", type: "integer", description: "The amount plus the fee. Show this to the person." },
+              { name: "eta.kind", type: "string", description: <>{c("INSTANT")} or {c("MINUTES")}.</> },
+              { name: "shortfall_minor", type: "integer", description: "The money that the source does not have. 0 when the balance is enough." },
+              { name: "required_acks", type: "string[]", description: <>{c("INVESTMENT_RISK")} or {c("ESCROW_TERMS")}. Send each one back on submit in {c("acknowledgements")}.</> },
+              { name: "expires_at", type: "string", description: "The time the quote expires. ISO 8601." },
+            ]}
+            request={QUOTE_REQUEST}
+            response={QUOTE_RESPONSE}
             states={[
-              { code: "200", tone: "ok", detail: "Quote created. data.quote_id is what you verify and submit." },
-              { code: "422 PRODUCT_UNAVAILABLE", tone: "error", detail: "A business session quoted an intent other than SEND_SCAN, SEND_MOMO, SEND_BANK, or TOPUP_WALLET." },
-              { code: "422 VALIDATION_ERROR", tone: "error", detail: "The body is missing a field, or extras has a key this intent does not accept." },
-              { code: "503 RAIL_UNAVAILABLE", tone: "failed", detail: "MoMo or bank is turned off, or the source balance cannot be read." },
+              { code: "200", tone: "ok", detail: "Scan created the quote." },
+              { code: "422 VALIDATION_ERROR", tone: "error", detail: "A field is missing, or extras has a key that the intent does not accept." },
+              { code: "422 PRODUCT_UNAVAILABLE", tone: "error", detail: "A business session used an intent that is for customers only." },
+              { code: "503 RAIL_UNAVAILABLE", tone: "failed", detail: "MoMo or bank is off, or Scan cannot read the source balance." },
               { code: "401 UNAUTHORIZED", tone: "error", detail: "The caller is not signed in." },
             ]}
           />
 
-          <h2 id="verify">PIN</h2>
           <EndpointRef
-            id="verify-call"
+            id="ref-verify"
             method="POST"
-            path="/api/money-flow/v1/auth/verify"
-            summary="Checks the six-digit transaction PIN against the quote. The auth token lasts two minutes and is single use."
-            request={pinExample}
-            response={pinResponse}
-            states={[
-              { code: "200", tone: "ok", detail: "PIN accepted. data.auth_token goes on the submit body." },
-              { code: "403 AUTH_FAILED", tone: "failed", detail: "Wrong PIN, or method was not PIN." },
-              { code: "423 AUTH_LOCKED", tone: "failed", detail: "Five failures. Try again in 15 minutes." },
-              { code: "409 QUOTE_EXPIRED", tone: "error", detail: "The quote is missing or older than five minutes. Quote again." },
+            path={`${BASE}/auth/verify`}
+            summary="Checks the transaction PIN for one quote. The token is for one submit and expires after two minutes."
+            body={[
+              { name: "method", type: "string", required: true, description: <>Always {c("PIN")}.</> },
+              { name: "credential", type: "string", required: true, description: "The six-digit transaction PIN." },
+              { name: "quote_id", type: "string", required: true, description: "The quote that the PIN approves." },
             ]}
-          />
-          <p>A failed verify uses this body. <code>code</code> is the state.</p>
-          <CodeBlock language="json" code={errorResponse} />
-
-          <h2 id="submit">Submit</h2>
-          <EndpointRef
-            id="submit-call"
-            method="POST"
-            path="/api/money-flow/v1/transactions"
-            summary="Submits the quote. Idempotency-Key is a UUID header. The body does not include destination, extras, or idempotency_key."
-            requestNote="Investment quotes send acknowledgements: [INVESTMENT_RISK]. Escrow quotes send [ESCROW_TERMS]. note is optional and at most 80 characters."
-            request={submitExample}
-            response={submitResponse}
-            responseNote="HTTP 202 when status is PROCESSING or PENDING_SETTLEMENT. HTTP 200 when the payment has already finished. Show sending on 202. Show success only when status is SUCCEEDED."
+            returns={[{ name: "auth_token", type: "string", description: "Send this on the submit." }]}
+            request={PIN_REQUEST}
+            response={PIN_RESPONSE}
             states={[
-              { code: "SUCCEEDED", tone: "ok", detail: "HTTP 200. The payment finished." },
-              { code: "PROCESSING", tone: "pending", detail: "HTTP 202. Accepted. The recipient is not credited yet." },
-              { code: "PENDING_SETTLEMENT", tone: "pending", detail: "HTTP 202. Accepted and waiting on settlement." },
-              { code: "AWAITING_USER_ACTION", tone: "pending", detail: "The payer still has to approve MoMo or finish card checkout. user_action is on the body." },
-              { code: "CREATED", tone: "pending", detail: "Recorded and not sent yet." },
-              { code: "FAILED", tone: "failed", detail: "The payment did not complete. failure.code, failure.message, and failure.retryable are set." },
-              { code: "EXPIRED", tone: "failed", detail: "The prompt or quote window ended." },
-              { code: "CANCELLED", tone: "failed", detail: "The payer stopped a prompt that had not been approved." },
+              { code: "200", tone: "ok", detail: "The PIN is correct." },
+              { code: "403 AUTH_FAILED", tone: "failed", detail: <>The PIN is wrong, or {c("method")} is not PIN.</> },
+              { code: "423 AUTH_LOCKED", tone: "failed", detail: "Five wrong PINs. Try again after 15 minutes." },
+              { code: "409 QUOTE_EXPIRED", tone: "error", detail: "The quote does not exist or is older than five minutes. Get a new quote." },
             ]}
           />
 
-          <h2 id="read">Read</h2>
           <EndpointRef
-            id="read-call"
+            id="ref-submit"
+            method="POST"
+            path={`${BASE}/transactions`}
+            summary={
+              <>
+                Starts the transaction. HTTP 202 means Scan accepted it and the money did not arrive yet. HTTP 200 means it reached a status that the table in{" "}
+                <a href="#show-status">Show the status</a> explains.
+              </>
+            }
+            headers={[
+              { name: "Idempotency-Key", type: "UUID v4", required: true, description: "A new UUID for each new transaction. Use it to find the transaction after a timeout." },
+            ]}
+            body={[
+              { name: "intent", type: "string", required: true, description: "The same intent as the quote." },
+              { name: "subject_ref", type: "object", required: true, description: <>The submit form of the recipient. See <a href="#intents">Choose an intent</a>.</> },
+              { name: "quote_id", type: "string", required: true, description: "From the quote." },
+              { name: "source_id", type: "string", required: true, description: <>Where the money comes from. Usually {c("src_wallet")}.</> },
+              { name: "auth_token", type: "string", required: true, description: "From the PIN check." },
+              { name: "acknowledgements", type: "string[]", description: <>Each value from {c("required_acks")} on the quote.</> },
+              { name: "note", type: "string", description: "A note for the recipient. 80 characters or fewer." },
+            ]}
+            returns={[
+              { name: "txn_id", type: "string", description: "The transaction id. Use it to read the transaction." },
+              { name: "status", type: "string", description: <>See <a href="#show-status">Show the status</a>.</> },
+              { name: "result.reference", type: "string", description: "The provider reference for this transaction." },
+              { name: "failure", type: "object", description: <>Only when {c("status")} is {c("FAILED")}. Contains {c("code")}, {c("message")}, and {c("retryable")}.</> },
+              { name: "user_action", type: "object", description: <>Only when {c("status")} is {c("AWAITING_USER_ACTION")}. Tells the payer what to do.</> },
+            ]}
+            request={SUBMIT_REQUEST}
+            response={TRANSACTION_RESPONSE}
+            requestNote="Put Idempotency-Key in the header. Do not send destination, extras, or idempotency_key in the body."
+            states={[
+              { code: "SUCCEEDED", tone: "ok", detail: "HTTP 200. The transaction is complete." },
+              { code: "PROCESSING", tone: "pending", detail: "HTTP 202. Scan accepted it. The recipient did not get the money yet." },
+              { code: "PENDING_SETTLEMENT", tone: "pending", detail: "HTTP 202. Scan accepted it. Settlement is not complete." },
+              { code: "AWAITING_USER_ACTION", tone: "pending", detail: "The payer must approve MoMo or finish card checkout." },
+              { code: "CREATED", tone: "pending", detail: "Scan recorded it and did not send it yet." },
+              { code: "FAILED", tone: "failed", detail: "The transaction did not complete. Read failure." },
+              { code: "EXPIRED", tone: "failed", detail: "The prompt time or the quote time ended." },
+              { code: "CANCELLED", tone: "failed", detail: "The payer cancelled a prompt before approval." },
+            ]}
+          />
+
+          <EndpointRef
+            id="ref-read"
             method="GET"
-            path="/api/money-flow/v1/transactions/:id"
-            summary="The same transaction body as submit. This read also returns payments that were not created on this API, so an older payment id does not 404."
-            response={submitResponse}
+            path={`${BASE}/transactions/:id`}
+            summary="Reads one transaction. The body is the same as the submit response. This call also reads transactions that started outside this API."
+            pathParams={[{ name: "id", type: "string", required: true, description: <>The {c("txn_id")}.</> }]}
+            response={TRANSACTION_RESPONSE}
             states={[
-              { code: "SUCCEEDED", tone: "ok", detail: "Finished." },
-              { code: "PROCESSING", tone: "pending", detail: "Still sending. Poll again." },
-              { code: "PENDING_SETTLEMENT", tone: "pending", detail: "Still settling." },
-              { code: "AWAITING_USER_ACTION", tone: "pending", detail: "Waiting on the payer. cancellable is true only before they approve." },
-              { code: "FAILED", tone: "failed", detail: "Stopped. Read failure.retryable before you quote again." },
-              { code: "EXPIRED", tone: "failed", detail: "The window ended." },
-              { code: "CANCELLED", tone: "failed", detail: "The payer cancelled an unapproved prompt." },
+              { code: "SUCCEEDED", tone: "ok", detail: "Complete." },
+              { code: "PROCESSING", tone: "pending", detail: "Not complete. Read again later." },
+              { code: "PENDING_SETTLEMENT", tone: "pending", detail: "Not settled. Read again later." },
+              { code: "AWAITING_USER_ACTION", tone: "pending", detail: <>The payer must act. {c("cancellable")} is true only before approval.</> },
+              { code: "FAILED", tone: "failed", detail: <>Stopped. Read {c("failure.retryable")} before you get a new quote.</> },
+              { code: "EXPIRED", tone: "failed", detail: "The time ended." },
+              { code: "CANCELLED", tone: "failed", detail: "The payer cancelled a prompt before approval." },
             ]}
           />
-          <p>
-            <code>GET /api/money-flow/v1/transactions?idempotency_key=</code>{" "}
-            looks up that submit by the UUID header.{" "}
-            <code>GET /api/money-flow/v1/transactions/pending</code> lists what
-            is still open. A customer session can{" "}
-            <code>POST /api/money-flow/v1/transactions/:id/retry-prompt</code>{" "}
-            or <code>POST /api/money-flow/v1/transactions/:id/cancel</code>.
-            While the payment is still open, this read loads the processor
-            record and maps it onto the statuses above.{" "}
-            <code>GET /api/money-flow/v1/readiness</code> says which rails can
-            move money now.
-          </p>
 
-          <h2 id="intents">Quote requests</h2>
-          <p>
-            Every quote request is one of these bodies. <code>extras</code> may also
-            include <code>acks</code>. Any other key is rejected. A business
-            session that quotes anything other than <code>SEND_SCAN</code>,{" "}
-            <code>SEND_MOMO</code>, <code>SEND_BANK</code>, or{" "}
-            <code>TOPUP_WALLET</code> gets <code>422</code>{" "}
-            <code>PRODUCT_UNAVAILABLE</code>. MoMo and bank quotes return{" "}
-            <code>503</code> <code>RAIL_UNAVAILABLE</code> when external
-            transfers are turned off.
-          </p>
-          <CodeBlock language="json" code={quotePayloads} />
-          <ul className="list-disc list-inside space-y-2 mb-6">
-            <li>
-              <code>SEND_SCAN</code> extras: <code>bill_split_share_id</code>,{" "}
-              <code>bill_id</code>, <code>escrow</code> (
-              <code>{`{ "terms_version": "escrow-terms-v1" }`}</code>
-              ). Quote subject is the tag. Submit subject is{" "}
-              <code>SCAN_CUSTOMER</code> or <code>SCAN_BUSINESS</code> with a
-              UUID.
-            </li>
-            <li>
-              <code>PAY_MERCHANT</code> and <code>FULFIL_PAYMENT_REQUEST</code>{" "}
-              extras: <code>promo_code</code>, <code>escrow</code>,{" "}
-              <code>collect_request_id</code>, <code>collect_ids</code>,{" "}
-              <code>qr_id</code>. The server sets{" "}
-              <code>collect_request_id</code> from the payment-request subject.
-              Quote <code>PAY_MERCHANT</code> with a tag. Submit it as{" "}
-              <code>SCAN_BUSINESS</code> UUID. The payment-request id is the
-              same string on quote and submit.
-            </li>
-            <li>
-              <code>SEND_MOMO</code> and <code>SEND_BANK</code> extras:{" "}
-              <code>bill_id</code>. <code>bank_name</code> is optional on the
-              lookup. Submit uses <code>MOMO_BENEFICIARY</code> or{" "}
-              <code>BANK_BENEFICIARY</code> with the UUID the quote resolved.
-            </li>
-            <li>
-              <code>TOPUP_WALLET</code>, <code>SAVE_TOPUP</code>,{" "}
-              <code>INVEST_TOPUP</code>, and <code>WITHDRAW_PLAN</code> accept
-              only <code>acks</code> in extras. Withdraw subject is{" "}
-              <code>SAVINGS_GOAL</code> or <code>FIXED_DEPOSIT_POSITION</code>.
-              Those subjects are the same on submit.
-            </li>
-            <li>
-              <code>GIFT_SELF</code> and <code>GIFT_OTHER</code> extras:{" "}
-              <code>recipient</code> (<code>kind</code> <code>PHONE</code>,{" "}
-              <code>EMAIL</code>, or <code>SCAN_USER</code>, plus{" "}
-              <code>value</code> and optional <code>name</code>),{" "}
-              <code>message</code>, <code>send_at</code>. The brand id is the
-              subject. A <code>brand_id</code> in extras is ignored. The brand
-              id is a numeric string, same on submit.
-            </li>
-            <li>
-              <code>GIFT_SHARE</code> extras: <code>recipients</code> (1–20,
-              each with <code>phone</code> or <code>email</code>, optional{" "}
-              <code>name</code>, and <code>amount_minor</code> that sums to
-              the quote), <code>message</code>. The card id is the source.
-              Omit <code>source_id</code> or send <code>src_gift_</code> plus
-              that id. The card id is numeric, same on submit.
-            </li>
-            <li>
-              <code>INVEST_OPEN</code> extras: <code>name</code>,{" "}
-              <code>tenor_days</code>, <code>auto_rollover</code>,{" "}
-              <code>capitalize</code>, <code>purpose</code>. Subject id is the
-              literal <code>new</code>.
-            </li>
-            <li>
-              <code>INVEST_GIFT</code> extras: <code>recipient_phone</code>,{" "}
-              <code>recipient_name</code>, <code>message</code>,{" "}
-              <code>color_code</code>, <code>recipient_kyc</code> (object, when
-              the product asks for it). It pays from MoMo, not{" "}
-              <code>src_wallet</code>. Subject id is the certificate product
-              code, 1–8 letters, digits, or hyphens.
-            </li>
-          </ul>
-          <p>
-            Submit subjects that differ from the quote. The other intents
-            repeat the quote <code>subject_ref</code>.
-          </p>
-          <CodeBlock language="json" code={submitSubjects} />
+          <h3 className="docs-ref-group" id="ref-lookup">Lookups</h3>
+          <p>These calls read data. They do not move money.</p>
+          <SimpleTable head={["Method", "Path", "What it does"]} rows={LOOKUP_ROWS} />
 
-          <h2 id="lookup">Lookup</h2>
-          <p>
-            Resolve a Scan person by phone, email, name, or <code>@tag</code>.
-            Recent destinations are the caller’s own.
-          </p>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/money-flow/v1/destinations/resolve</code></td>
-                <td>Find a Scan recipient</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/money-flow/v1/destinations/recents</code></td>
-                <td>Recent recipients</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/money-flow/v1/momo/resolve</code></td>
-                <td>Confirm a MoMo name</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/money-flow/v1/banks/resolve</code></td>
-                <td>Confirm a bank account name</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/money-flow/v1/wallet</code></td>
-                <td>Customer wallet for Send and Pay</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/money-flow/v1/banks</code></td>
-                <td>Bank list</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/money-flow/v1/funding-sources</code></td>
-                <td>Sources the customer can pay from</td>
-              </tr>
-            </tbody>
-          </table>
+          <h3 className="docs-ref-group" id="ref-more">Other calls</h3>
+          <SimpleTable head={["Method", "Path", "What it does"]} rows={MORE_ROWS} />
 
-          <h2 id="earlier">Earlier payout paths</h2>
+          <h3 className="docs-ref-group" id="ref-errors">Errors</h3>
           <p>
-            New sends use money flow. These paths are still registered for
-            existing merchant payouts.
+            Every error uses this body. {c("code")} is the state. The HTTP status is in the states list of each call.
           </p>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/merchant/transfer</code></td>
-                <td>Create a merchant payout</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/merchant/transfer/:id</code></td>
-                <td>Read that payout</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/merchant/transfer/:id/settle</code></td>
-                <td>Settle a pay-later payout</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/merchant/external-transfers/momo/validate</code></td>
-                <td>Confirm a MoMo name before a legacy merchant payout</td>
-              </tr>
-            </tbody>
-          </table>
+          <ExampleSwitcher examples={[{ label: "Error body", code: ERROR_RESPONSE }]} />
+
+          <h3 className="docs-ref-group" id="ref-legacy">Earlier payout paths</h3>
           <p>
-            Send a Scan wallet, MoMo, or bank payment through money flow. The
-            quote’s <code>fee_minor</code> is the fee.
+            Use money flow for new transactions. These paths stay open for merchant payouts that already exist.
           </p>
+          <SimpleTable head={["Method", "Path", "What it does"]} rows={LEGACY_ROWS} />
         </div>
       </DocsLayout>
     </>

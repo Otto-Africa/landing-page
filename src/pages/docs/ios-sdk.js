@@ -1,23 +1,61 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
 import CodeBlock from "../../components/CodeBlock";
-import DocsOpener from "../../components/DocsOpener";
+import { PageIntro, Facts, Part, Steps, Step, SimpleTable } from "../../components/docs/Guide";
 import "./docs.css";
 
+const c = (text) => <code>{text}</code>;
+
+const INSTALL = `dependencies: [
+  .package(url: "https://github.com/scanafrica/scan-ios-sdk.git", from: "0.1.0")
+]`;
+
+const QUOTE = `curl -X POST "https://api.ottoafrica.com/api/money-flow/v1/quotes" \\
+  -H "Authorization: Bearer sk_live_or_test_key" \\
+  -H "Content-Type: application/json" \\
+  -d '{"intent":"TOPUP_WALLET","subject_ref":{"type":"SCAN_WALLET","id":"self"},"amount_minor":2000}'`;
+
+const PRESENT = `import ScanIOSSDK
+
+let paymentSheet = ScanPaymentSheet()
+paymentSheet.present(accessCode: accessCode, from: self)`;
+
+const RESULT = `paymentSheet.onComplete = { result in
+  switch result {
+  case .completed(let reference):
+    // Verify reference on server before providing value
+    print(reference)
+  case .cancelled:
+    break
+  case .failed(let error):
+    print(error.localizedDescription)
+  }
+}`;
+
+const METHOD_ROWS = [
+  [c("ScanPaymentSheet()"), "Creates the payment sheet."],
+  [c("present(accessCode:from:)"), "Shows the sheet from a view controller. Send the access code from your server."],
+  [c("onComplete"), "A closure. The sheet calls it with the result."],
+];
+
+const RESULT_ROWS = [
+  [c(".completed(reference)"), "The payment completed. Verify the reference on your server before you give value."],
+  [c(".cancelled"), "The customer closed the sheet."],
+  [c(".failed(error)"), "The payment failed. Read the error."],
+];
+
 /**
- * Ios Sdk Docs.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * iOS SDK: install, configure, first payment, then the methods.
  */
 const IosSdkDocs = () => {
   const onThisPageItems = [
-    { href: "#introduction", label: "Introduction" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#requirements", label: "Project requirements" },
-    { href: "#installation", label: "Installation" },
-    { href: "#initialize", label: "Quote a payment" },
-    { href: "#payment-sheet", label: "Payment sheet" },
-    { href: "#result", label: "Payment result" },
+    { href: "#overview", label: "Overview" },
+    { href: "#guide", label: "Take a payment" },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-methods", label: "Methods", depth: 2 },
+    { href: "#ref-results", label: "Results", depth: 2 },
   ];
 
   return (
@@ -28,60 +66,66 @@ const IosSdkDocs = () => {
         keywords="Scan iOS SDK, Swift payment sdk, iOS payment integration"
         url="https://ottoafrica.com/docs/sdks/ios"
       />
-      <DocsLayout
-        currentPage="/docs/sdks"
-        onThisPageItems={onThisPageItems}
-        nutshell="Integrate Scan payment flows in iOS with a server-side money-flow quote and a native payment sheet."
-      >
+      <DocsLayout currentPage="/docs/sdks" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="introduction">iOS SDK</h1>
-
-          <DocsOpener
-            lead="The iOS SDK shows a native payment sheet. Your server still starts the transaction. The app only presents UI."
-            when="Use the iOS SDK when a native app must take card or wallet checkout. Do not put a live API key in the app."
-            why="The sheet keeps PAN entry off your screens. Scan still owns the payment because the quote happens on the server."
-            how="Initialize on the server with a Bearer key. Pass the access code to the app. Present the payment sheet. Handle the result, then confirm with GET or a webhook."
+          <PageIntro
+            eyebrow="SDKs"
+            title="iOS SDK"
+            lead="The iOS SDK shows a native payment sheet. Your server starts the transaction. The app only shows the UI."
+            notFor={
+              <>
+                For the quote call, see <Link to="/docs/transfers">Transfers</Link>. For all SDKs, see <Link to="/docs/sdks">SDKs and libraries</Link>.
+              </>
+            }
           />
 
-          <h2 id="requirements">Project requirements</h2>
-          <ul>
-            <li>iOS 13.0 and above</li>
-            <li>Xcode 14 and above</li>
-            <li>Swift 5.7 and above</li>
-          </ul>
-
-          <h2 id="installation">Installation</h2>
-          <p>Add the SDK using Swift Package Manager:</p>
-          <CodeBlock
-            language="swift"
-            code={`dependencies: [\n  .package(url: "https://github.com/scanafrica/scan-ios-sdk.git", from: "0.1.0")\n]`}
+          <Facts
+            items={[
+              { label: "Requirements", value: "iOS 13.0 or later. Xcode 14 or later. Swift 5.7 or later." },
+              { label: "Install", value: "Swift Package Manager." },
+              { label: "API key", value: "On your server only. Do not put a live API key in the app." },
+              { label: "Confirm", value: "On your server, with a GET or a webhook." },
+            ]}
           />
 
-          <h2 id="initialize">Quote a payment</h2>
-          <p>
-            Quote from your backend. See transfers.
-          </p>
-          <CodeBlock
-            language="bash"
-            requestMethod="POST"
-            requestUrl="/api/money-flow/v1/quotes"
-            code={`curl -X POST "https://api.ottoafrica.com/api/money-flow/v1/quotes" \\
-  -H "Authorization: Bearer sk_live_or_test_key" \\
-  -H "Content-Type: application/json" \\
-  -d '{"intent":"TOPUP_WALLET","subject_ref":{"type":"SCAN_WALLET","id":"self"},"amount_minor":2000}'`}
-          />
+          <Part id="guide" label="Guide" title="Take a payment">
+            Install the SDK, quote on your server, then show the sheet.
+          </Part>
 
-          <h2 id="payment-sheet">Payment sheet</h2>
-          <CodeBlock
-            language="swift"
-            code={`import ScanIOSSDK\n\nlet paymentSheet = ScanPaymentSheet()\npaymentSheet.present(accessCode: accessCode, from: self)`}
-          />
+          <Steps>
+            <Step title="Install the SDK">
+              <p>Add the package with Swift Package Manager.</p>
+              <CodeBlock language="swift" code={INSTALL} />
+            </Step>
+            <Step title="Quote the payment on your server" call={{ method: "POST", path: "/api/money-flow/v1/quotes", href: "/docs/transfers#ref-quote" }}>
+              <p>Use your Bearer API key on the server. Send the access code to the app.</p>
+              <CodeBlock language="bash" code={QUOTE} />
+            </Step>
+            <Step title="Show the payment sheet">
+              <p>
+                Call {c("present(accessCode:from:)")}. See <a href="#ref-methods">Methods</a>.
+              </p>
+              <CodeBlock language="swift" code={PRESENT} />
+            </Step>
+            <Step title="Handle the result">
+              <p>
+                Set {c("onComplete")}. See <a href="#ref-results">Results</a>.
+              </p>
+              <p>Verify the reference on your server before you give value.</p>
+              <CodeBlock language="swift" code={RESULT} />
+            </Step>
+          </Steps>
 
-          <h2 id="result">Payment result</h2>
-          <CodeBlock
-            language="swift"
-            code={`paymentSheet.onComplete = { result in\n  switch result {\n  case .completed(let reference):\n    // Verify reference on server before providing value\n    print(reference)\n  case .cancelled:\n    break\n  case .failed(let error):\n    print(error.localizedDescription)\n  }\n}`}
-          />
+          <Part id="reference" label="Reference" title="Payment sheet">
+            The methods and the results.
+          </Part>
+
+          <h3 className="docs-ref-group" id="ref-methods">Methods</h3>
+          <p>Import {c("ScanIOSSDK")}.</p>
+          <SimpleTable head={["Method", "What it does"]} rows={METHOD_ROWS} />
+
+          <h3 className="docs-ref-group" id="ref-results">Results</h3>
+          <SimpleTable head={["Result", "What it means"]} rows={RESULT_ROWS} />
         </div>
       </DocsLayout>
     </>

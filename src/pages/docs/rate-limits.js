@@ -1,23 +1,90 @@
-import React from 'react';
-import DocsLayout from '../../layout/DocsLayout';
-import SEO from '../../components/SEO';
-import CodeBlock from '../../components/CodeBlock';
-import DocsOpener from '../../components/DocsOpener';
-import './docs.css';
+import React from "react";
+import { Link } from "react-router-dom";
+import DocsLayout from "../../layout/DocsLayout";
+import SEO from "../../components/SEO";
+import {
+  PageIntro,
+  Facts,
+  Part,
+  Steps,
+  Step,
+  ExampleSwitcher,
+  SimpleTable,
+  Note,
+} from "../../components/docs/Guide";
+import "./docs.css";
+
+const c = (text) => <code>{text}</code>;
+
+const LIMITED_RESPONSE = `HTTP/1.1 429 Too Many Requests
+x-ratelimit-limit: 120
+x-ratelimit-remaining: 0
+x-ratelimit-reset: 12
+retry-after: 12
+
+{
+  "status": 429,
+  "message": "Too many requests. Retry in 12 seconds",
+  "data": null,
+  "code": "RATE_LIMITED"
+}`;
+
+const RETRY_JS = `async function sendWithBackoff(url, options, maxRetries = 3) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const response = await fetch(url, options);
+    if (response.status !== 429) return response;
+
+    // Retry-After is in seconds. Double the wait after each 429.
+    const retryAfter = Number(response.headers.get("Retry-After") || 1);
+    const wait = retryAfter * 1000 * 2 ** attempt;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+  throw new Error("Rate limit: too many retries");
+}`;
+
+const RETRY_PY = `import time
+import requests
+
+def send_with_backoff(url, headers, payload, max_retries=3):
+    for attempt in range(max_retries + 1):
+        response = requests.post(url, headers=headers, json=payload)
+        if response.status_code != 429:
+            return response
+        # Retry-After is in seconds. Double the wait after each 429.
+        retry_after = int(response.headers.get("Retry-After", 1))
+        time.sleep(retry_after * 2 ** attempt)
+    raise Exception("Rate limit: too many retries")`;
+
+const HEADER_ROWS = [
+  [c("x-ratelimit-limit"), "The number of requests that the window allows.", c("120")],
+  [c("x-ratelimit-remaining"), "The number of requests that remain in this window.", c("45")],
+  [c("x-ratelimit-reset"), "The number of seconds until the window starts again.", c("12")],
+  [c("retry-after"), "Only on a 429. The number of seconds to wait before you send again.", c("12")],
+];
+
+/** Calls with their own limit, from the route configuration. */
+const ROUTE_ROWS = [
+  [<>{c("POST")} {c("/api/auth/merchant/login")}</>, "8 a minute", "Counted per caller and per account."],
+  [<>{c("POST")} {c("/api/merchant/collect/requests")}</>, "20 a minute", <>Also {c("/api/merchant/collect/requests/customer")}.</>],
+  [<>{c("POST")} {c("/api/merchant/collect/:id/remind")}</>, "10 a minute", ""],
+  [<>{c("POST")} {c("/api/merchant/statements/requests")}</>, "10 an hour", <>Also {c("/api/customer/statements/requests")}.</>],
+  [<>{c("GET")} {c("/api/public/statements/verify/:code")}</>, "20 in 15 minutes", ""],
+  ["Signed inbound webhooks", "120 a minute", <>{c("/api/webhooks/scan-wallet/inbound")} and {c("/api/merchant/webhooks/payments/collect-settle")}.</>],
+  ["Other sign-in, OTP, and password calls", "Lower limits", "Each call has its own limit. Back off on each 429."],
+];
 
 /**
- * Rate Limits.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Rate limits: how to stay under the limits and back off. Guide first, then reference.
  */
 const RateLimits = () => {
-
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#limits", label: "Rate Limit Tiers" },
-    { href: "#headers", label: "Rate Limit Headers" },
-    { href: "#handling", label: "Handling Rate Limits" },
-    { href: "#best-practices", label: "Best Practices" },
+    { href: "#guide", label: "Stay under the limits" },
+    { href: "#examples", label: "Code examples", depth: 2 },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-limits", label: "Limits", depth: 2 },
+    { href: "#ref-headers", label: "Headers", depth: 2 },
+    { href: "#ref-429", label: "429 response", depth: 2 },
   ];
 
   return (
@@ -28,240 +95,98 @@ const RateLimits = () => {
         keywords="API rate limits, rate limiting, API throttling, request limits, Scan rate limits"
         url="https://ottoafrica.com/docs/rate-limits"
       />
-      <DocsLayout
-        currentPage="/docs/rate-limits"
-      
-      onThisPageItems={onThisPageItems}
-      nutshell="Scan API uses rate limiting to ensure fair usage and system stability."
-    >
-      <div className="docs-content">
-        <h1 id="overview">Rate Limits</h1>
+      <DocsLayout currentPage="/docs/rate-limits" onThisPageItems={onThisPageItems}>
+        <div className="docs-content">
+          <PageIntro
+            eyebrow="Guides"
+            title="Rate limits"
+            lead="Scan limits the number of requests in a time window. When you send too many, Scan returns HTTP 429."
+            notFor={
+              <>
+                For other error codes, use <Link to="/docs/error-handling">Error handling</Link>.
+              </>
+            }
+          />
 
-        <DocsOpener
-          lead="Rate limits cap how many requests one API key can send in a time window. Scan returns HTTP 429 when you exceed the cap."
-          when="Use this page when you see 429, when you poll status, or when you batch jobs. Prefer webhooks over tight polling."
-          why="Limits keep the API available for all merchants. Your integration must back off instead of hammering."
-          how="Read rate-limit headers on each response. If you receive 429, wait Retry-After or the remaining window, then retry. Spread list calls. Cache readiness."
-        />
+          <Facts
+            items={[
+              { label: "Default limit", value: "120 requests in 60 seconds." },
+              { label: "Counted per", value: "User for a valid session token. IP address for all other requests, which includes API key requests." },
+              { label: "Over the limit", value: <>HTTP 429 with code {c("RATE_LIMITED")}.</> },
+              { label: "Headers", value: <>{c("x-ratelimit-*")} on each limited response. {c("retry-after")} on a 429.</> },
+            ]}
+          />
 
-        <h2 id="limits">Rate Limit Tiers</h2>
+          <Part id="guide" label="Guide" title="Stay under the limits">
+            Do these steps to use fewer requests and to recover from a 429.
+          </Part>
 
-        <p>
-          All API keys have the following default rate limits:
-        </p>
+          <Steps>
+            <Step title="Read the limit headers">
+              <p>
+                Read {c("x-ratelimit-remaining")} on each response. See <a href="#ref-headers">Headers</a>.
+              </p>
+              <p>Slow down when the value is near 0.</p>
+            </Step>
+            <Step title="Use webhooks, not fast polling">
+              <p>
+                Get status changes from <Link to="/docs/webhooks">webhooks</Link>. Do not read the status in a tight loop.
+              </p>
+            </Step>
+            <Step title="Cache data that does not change often">
+              <p>For example, cache loyalty program details and gift card templates.</p>
+            </Step>
+            <Step title="Spread list calls and batch jobs">
+              <p>Send batch requests when the API accepts them. Spread the other calls across the window.</p>
+            </Step>
+            <Step title="Wait after a 429">
+              <p>
+                Wait for {c("retry-after")} seconds. Then send the same request again. See <a href="#ref-429">429 response</a>.
+              </p>
+            </Step>
+            <Step title="Back off after more 429s">
+              <p>Double the wait after each 429 in a row. Stop after a small number of tries.</p>
+            </Step>
+          </Steps>
 
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Time Period</th>
-              <th>Limit</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Per Minute</td>
-              <td><strong>60 requests</strong></td>
-              <td>Maximum requests per minute</td>
-            </tr>
-            <tr>
-              <td>Per Hour</td>
-              <td><strong>1,000 requests</strong></td>
-              <td>Maximum requests per hour</td>
-            </tr>
-            <tr>
-              <td>Per Day</td>
-              <td><strong>10,000 requests</strong></td>
-              <td>Maximum requests per day</td>
-            </tr>
-          </tbody>
-        </table>
+          <Note title="Higher limits">
+            <p>
+              If you need higher limits, contact <Link to="/docs/support">Support</Link>.
+            </p>
+          </Note>
 
-        <div className="docs-alert warning">
-          <strong>Note:</strong> Rate limits are applied per API key. If you need higher limits,
-          contact support to discuss custom rate limit tiers.
+          <h3 id="examples">Code examples</h3>
+          <ExampleSwitcher
+            language="javascript"
+            examples={[
+              { label: "JavaScript", code: RETRY_JS },
+              { label: "Python", code: RETRY_PY },
+            ]}
+          />
+
+          <Part id="reference" label="Reference" title="Limits and headers">
+            The limits, the headers, and the 429 body.
+          </Part>
+
+          <h3 className="docs-ref-group" id="ref-limits">Limits</h3>
+          <p>
+            All calls share the default limit of 120 requests in 60 seconds. These calls have their own limit.
+          </p>
+          <SimpleTable head={["Call", "Limit", "Notes"]} rows={ROUTE_ROWS} />
+
+          <h3 className="docs-ref-group" id="ref-headers">Headers</h3>
+          <p>Scan sends these headers on a response from a call that has a limit.</p>
+          <SimpleTable head={["Header", "What it contains", "Example"]} rows={HEADER_ROWS} />
+
+          <h3 className="docs-ref-group" id="ref-429">429 response</h3>
+          <p>
+            The body uses the standard error body. See <Link to="/docs/error-handling">Error handling</Link>.
+          </p>
+          <ExampleSwitcher examples={[{ label: "429 RATE_LIMITED", code: LIMITED_RESPONSE }]} language="http" />
         </div>
-
-        <h3>Endpoint-Specific Limits</h3>
-
-        <p>
-          Some endpoints may have stricter rate limits to prevent abuse:
-        </p>
-
-        <ul className="list-disc list-inside space-y-2 mb-6">
-          <li><strong>Payment endpoints:</strong> 30 requests per minute</li>
-          <li><strong>Webhook endpoints:</strong> 20 requests per minute</li>
-          <li><strong>Report generation:</strong> 10 requests per hour</li>
-        </ul>
-
-        <h2 id="headers">Rate Limit Headers</h2>
-
-        <p>
-          Every API response includes rate limit information in the response headers:
-        </p>
-
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Header</th>
-              <th>Description</th>
-              <th>Example</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>X-RateLimit-Limit</code></td>
-              <td>Maximum number of requests allowed in the current window</td>
-              <td><code>60</code></td>
-            </tr>
-            <tr>
-              <td><code>X-RateLimit-Remaining</code></td>
-              <td>Number of requests remaining in the current window</td>
-              <td><code>45</code></td>
-            </tr>
-            <tr>
-              <td><code>X-RateLimit-Reset</code></td>
-              <td>Unix timestamp when the rate limit window resets</td>
-              <td><code>1705312800</code></td>
-            </tr>
-            <tr>
-              <td><code>Retry-After</code></td>
-              <td>Seconds to wait before retrying (only present on 429 responses)</td>
-              <td><code>30</code></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h2 id="handling">Handling Rate Limits</h2>
-
-        <h3>Rate Limit Exceeded Response</h3>
-
-        <p>
-          When you exceed the rate limit, you'll receive a <code>429 Too Many Requests</code> response:
-        </p>
-
-        <CodeBlock
-          language="http"
-          code={`HTTP/1.1 429 Too Many Requests
-X-RateLimit-Limit: 60
-X-RateLimit-Remaining: 0
-X-RateLimit-Reset: 1705312800
-Retry-After: 30
-
-{
-  "status": "error",
-  "message": "Rate limit exceeded",
-  "code": "RATE_LIMIT_EXCEEDED"
-}`}
-        />
-
-        <h3>JavaScript Example</h3>
-
-        <CodeBlock
-          language="javascript"
-          code={`async function makeRequestWithRetry(url, options, maxRetries = 3) {
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
-    const response = await fetch(url, options);
-    
-    if (response.status === 429) {
-      const retryAfter = parseInt(response.headers.get('Retry-After') || '60');
-      const resetTime = parseInt(response.headers.get('X-RateLimit-Reset') || '0');
-      
-      console.log(\`Rate limit exceeded. Retrying after \${retryAfter} seconds\`);
-      await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
-      continue;
-    }
-    
-    if (!response.ok) {
-      throw new Error(\`Request failed: \${response.status}\`);
-    }
-    
-    return await response.json();
-  }
-  
-  throw new Error('Max retries exceeded');
-}`}
-        />
-
-        <h3>Python Example</h3>
-
-        <CodeBlock
-          language="python"
-          code={`import requests
-import time
-
-def make_request_with_retry(url, headers, data, max_retries=3):
-    for attempt in range(max_retries):
-        response = requests.post(url, headers=headers, json=data)
-        
-        if response.status_code == 429:
-            retry_after = int(response.headers.get('Retry-After', 60))
-            reset_time = int(response.headers.get('X-RateLimit-Reset', 0))
-            
-            print(f"Rate limit exceeded. Retrying after {retry_after} seconds")
-            time.sleep(retry_after)
-            continue
-        
-        if response.status_code == 200:
-            return response.json()
-        
-        response.raise_for_status()
-    
-    raise Exception('Max retries exceeded')`}
-        />
-
-        <h2 id="best-practices">Best Practices</h2>
-
-        <h3>1. Monitor Rate Limit Headers</h3>
-        <p>
-          Always check the <code>X-RateLimit-Remaining</code> header to monitor your usage and avoid
-          hitting limits unexpectedly.
-        </p>
-
-        <h3>2. Implement Exponential Backoff</h3>
-        <p>
-          When you receive a 429 response, wait for the duration specified in the <code>Retry-After</code>
-          header before retrying. Implement exponential backoff for multiple consecutive rate limit errors.
-        </p>
-
-        <h3>3. Batch Requests When Possible</h3>
-        <p>
-          Instead of making multiple individual requests, batch operations when the API supports it to
-          reduce the number of requests.
-        </p>
-
-        <h3>4. Cache Responses</h3>
-        <p>
-          Cache responses for data that doesn't change frequently (e.g., loyalty program details,
-          gift card templates) to reduce API calls.
-        </p>
-
-        <h3>5. Use Webhooks</h3>
-        <p>
-          Instead of polling for updates, use webhooks to receive real-time notifications and reduce
-          unnecessary API calls.
-        </p>
-
-        <h3>6. Request Higher Limits</h3>
-        <p>
-          If you consistently approach your rate limits, contact support to discuss custom rate limit
-          tiers for your use case.
-        </p>
-
-        <div className="docs-alert success">
-          <strong>Need Help?</strong> If you need higher rate limits or have questions about rate limiting,
-          visit our{" "}
-          <a href="/docs/support" className="underline">
-            Support page
-          </a>
-          .
-        </div>
-      </div>
-    </DocsLayout>
+      </DocsLayout>
     </>
   );
 };
 
 export default RateLimits;
-
-

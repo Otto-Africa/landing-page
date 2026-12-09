@@ -1,391 +1,334 @@
-import React, { useState } from 'react';
-import DocsLayout from '../../layout/DocsLayout';
-import SEO from '../../components/SEO';
-import CodeBlock from '../../components/CodeBlock';
-import DocsOpener from '../../components/DocsOpener';
-import './docs.css';
+import React from "react";
+import { Link } from "react-router-dom";
+import DocsLayout from "../../layout/DocsLayout";
+import SEO from "../../components/SEO";
+import EndpointRef from "../../components/EndpointRef";
+import { PageIntro, Facts, Part, Steps, Step, ExampleSwitcher, SimpleTable, Note } from "../../components/docs/Guide";
+import "./docs.css";
+
+const c = (text) => <code>{text}</code>;
+const HOST = "https://api.ottoafrica.com";
+
+const KEY_EXAMPLES = [
+  {
+    label: "cURL",
+    code: `curl "${HOST}/api/merchant/transactions" \\
+  -H "Authorization: Bearer $SCAN_API_KEY"`,
+  },
+  {
+    label: "JavaScript",
+    code: `await fetch("${HOST}/api/merchant/transactions", {
+  headers: { Authorization: \`Bearer \${process.env.SCAN_API_KEY}\` },
+});`,
+  },
+  {
+    label: "Python",
+    code: `requests.get(
+    "${HOST}/api/merchant/transactions",
+    headers={"Authorization": f"Bearer {os.environ['SCAN_API_KEY']}"},
+)`,
+  },
+];
+
+const PHONE = { name: "phone_number", type: "string", required: true, description: "The phone number. 6 characters or more." };
+const COUNTRY = { name: "country_code", type: "string", description: <>For example {c("233")}.</> };
 
 /**
- * Authentication.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Authentication: API keys and sign-in.
  */
 const Authentication = () => {
-  const [activeTab, setActiveTab] = useState('curl');
-
   const onThisPageItems = [
-    { href: '#overview', label: 'Overview' },
-    { href: '#when-why-how', label: 'When, why, and how' },
-    { href: '#api-keys', label: 'API Key Management' },
-    { href: '#scopes', label: 'API Key Scopes' },
-    { href: '#making-requests', label: 'Making Authenticated Requests' },
-    { href: '#rate-limiting', label: 'Rate Limiting' },
-    { href: '#error-responses', label: 'Error Responses' },
-    { href: '#security', label: 'Security Best Practices' },
+    { href: "#overview", label: "Overview" },
+    { href: "#guide-key", label: "Merchant server keys" },
+    { href: "#guide-channel", label: "Channel partner keys", depth: 2 },
+    { href: "#guide-business", label: "Sign in a business user" },
+    { href: "#guide-customer", label: "Sign in a customer" },
+    { href: "#errors", label: "Auth errors", depth: 2 },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-keys", label: "API keys", depth: 2 },
+    { href: "#ref-business", label: "Business sign-in", depth: 2 },
+    { href: "#ref-customer", label: "Customer sign-in", depth: 2 },
   ];
 
   return (
     <>
       <SEO
         title="Authentication - Scan Africa API Documentation"
-        description="Learn how to authenticate with Scan Africa API using API keys. Understand test vs production keys and how to securely make API requests."
-        keywords="Scan API authentication, API keys, Bearer token, API security, test API keys, production API keys"
+        description="Authenticate with the Scan API: API keys for servers, and sign-in for business and customer apps."
+        keywords="Scan API authentication, API keys, Bearer token, sign in"
         url="https://ottoafrica.com/docs/authentication"
       />
-      <DocsLayout
-        currentPage="/docs/authentication"
-        onThisPageItems={onThisPageItems}
-        nutshell="For the public and partner API, use only an API key in the Authorization header as Bearer sk_test_... or Bearer sk_live_.... Do not use login tokens (JWT) or other headers."
-    >
-      <div className="docs-content">
-        <h1 id="overview">API Authentication</h1>
+      <DocsLayout currentPage="/docs/authentication" onThisPageItems={onThisPageItems}>
+        <div className="docs-content">
+          <PageIntro
+            eyebrow="Identity"
+            title="Authentication"
+            lead="Send a Bearer token on every call. Merchant integrations use scoped server keys. Apps use sessions from sign-in. Channel partners use separate keys documented on the Channel API page."
+            notFor={<>To pick a credential, see <Link to="/docs/identity">Identity</Link>.</>}
+          />
 
-        <DocsOpener
-          lead="Partner apps prove identity to Scan with a Bearer API key. Scan uses that key to choose test or live data and to apply scopes."
-          when="Use this page when you create a key, send your first request, or debug 401 Unauthorized. User login tokens are for apps, not for server-to-server Scan API calls."
-          why="A key prefix (sk_test_ or sk_live_) selects the environment on the same host. Scopes limit what the key can do. That keeps production data off test code."
-          how="Create a key in the Merchant Portal or via Identity API keys. Send Authorization: Bearer sk_test_... or sk_live_... on every request to https://api.ottoafrica.com. Do not send provider keys from your app."
-        />
+          <Facts
+            items={[
+              { label: "Header", value: c("Authorization: Bearer <token>") },
+              { label: "Merchant keys", value: <>{c("sk_test_")} / {c("sk_live_")} — full access of the user who created the key.</> },
+              { label: "Channel keys", value: <>{c("ch_test_")} / {c("ch_live_")} — scoped routes only. See <Link to="/docs/channel-api">Channel API</Link>.</> },
+              { label: "Sign-in limit", value: "8 sign-in calls each minute or fewer." },
+            ]}
+          />
 
-        <h2 id="api-keys">API Key Management</h2>
+          <Part id="guide-key" label="Guide" title="Merchant server keys">
+            Use a merchant API key for calls your server makes on behalf of your business.
+          </Part>
+          <Steps>
+            <Step title="Make a key" call={{ method: "POST", path: "/api/merchant/api-keys", href: "#ref-create-key" }}>
+              <p>
+                Copy {c("plain_text_token")} from the response. Scan does not show it again. You may include up to 32 egress CIDRs (for example{" "}
+                {c("203.0.113.10/32")}) when creating the key.
+              </p>
+            </Step>
+            <Step title="Send the key on each call">
+              <ExampleSwitcher examples={KEY_EXAMPLES} language="bash" />
+            </Step>
+            <Step title="Tighten egress CIDRs" call={{ method: "PATCH", path: "/api/merchant/api-keys/:keyId/cidrs", href: "#ref-key-cidrs" }}>
+              <p>
+                Authorized business owners update {c("server_cidrs")} and optional {c("ip_policy_state")} ({c("observe")} or {c("enforced")}).
+                Enforced keys deny requests from IPs outside the allowlist with {c("403 IP_POLICY_DENIED")}.
+              </p>
+            </Step>
+            <Step title="Rotate after a leak">
+              <p>Create a replacement key, deploy it, then delete or revoke the old key in the Merchant Portal.</p>
+            </Step>
+          </Steps>
+          <Note tone="warning">
+            <p>
+              Merchant keys inherit the creating user&apos;s access (no per-route scopes). A {c("sk_test_")} key can still move real money. See{" "}
+              <Link to="/docs/testing">Testing</Link>.
+            </p>
+          </Note>
 
-        <h3>Creating API Keys</h3>
+          <h3 id="guide-channel">Channel partner keys</h3>
+          <p>
+            Channels integrate through operator-issued {c("ch_test_")} or {c("ch_live_")} keys with explicit scopes, mandatory CIDR allowlists,
+            and optional admin grants for existing businesses. Channel callers send {c("X-Business-Id")} on opted-in merchant routes. Lifecycle,
+            provisioning, and the supported route matrix are on <Link to="/docs/channel-api">Channel API</Link>.
+          </p>
 
-        <p>
-          API keys are created and managed through your Merchant Portal. Each key can have specific
-          permissions (scopes) that control what actions it can perform.
-        </p>
+          <Part id="guide-business" label="Guide" title="Sign in a business user">
+            Use this in a business app. Do not store the password.
+          </Part>
+          <Steps>
+            <Step title="Send the password" call={{ method: "POST", path: "/api/auth/merchant/login", href: "#ref-login" }}>
+              <p>Send the email or the phone number, and the password.</p>
+            </Step>
+            <Step title="Send the code" optional call={{ method: "POST", path: "/api/auth/merchant/otp/verify", href: "#ref-otp" }}>
+              <p>When Scan asks for a code, send the code from the SMS or email.</p>
+            </Step>
+            <Step title="Keep the session" call={{ method: "POST", path: "/api/auth/merchant/refresh", href: "#ref-refresh" }}>
+              <p>Send the access token as the Bearer token. Refresh it before it expires.</p>
+            </Step>
+          </Steps>
 
-        <ol className="list-decimal list-inside space-y-2 mb-6">
-          <li>Log in to your Merchant Portal</li>
-          <li>Navigate to <strong>Settings → API</strong></li>
-          <li>Click <strong>"Create API Key"</strong></li>
-          <li>Enter a descriptive name for your key</li>
-          <li>Select the required permissions from the available scopes</li>
-          <li>Click <strong>"Create API Key"</strong></li>
-          <li><strong>Important:</strong> Copy the generated key immediately - it will only be shown once!</li>
-        </ol>
+          <Part id="guide-customer" label="Guide" title="Sign in a customer">
+            A customer signs in with a phone number and a code. A new customer also gives a name.
+          </Part>
+          <Steps>
+            <Step title="Send a code to the phone" call={{ method: "POST", path: "/api/auth/customer/flow/initiate", href: "#ref-initiate" }}>
+              <p>Scan sends a code by SMS. Set {c("channel")} to {c("email")} to send it to the email on the account.</p>
+            </Step>
+            <Step title="Check the code" call={{ method: "POST", path: "/api/auth/customer/flow/verify", href: "#ref-verify" }}>
+              <p>
+                A known customer gets a session. A new customer gets a {c("registration_token")}.
+              </p>
+            </Step>
+            <Step title="Finish sign-up" optional call={{ method: "POST", path: "/api/auth/customer/flow/complete", href: "#ref-complete" }}>
+              <p>For a new customer, send the token and the name.</p>
+            </Step>
+          </Steps>
 
-        <h3>API Key Format</h3>
+          <h3 id="errors">Auth errors</h3>
+          <SimpleTable
+            head={["Status", "Meaning", "What to do"]}
+            rows={[
+              [c("401"), "The token is missing, wrong, expired, revoked, or the wrong environment.", "Check the Bearer value and key prefix."],
+              [c("403"), c("IP_POLICY_DENIED"), "Server key IP is outside the allowlist (channel keys always enforced)."],
+              [c("403"), c("SCOPE_MISSING") + " / " + c("CHANNEL_ROUTE_DENIED"), "Channel key lacks scope or the route is not channel-enabled."],
+              [c("403"), "Role or session", "Use a business user with permission for the action."],
+              [c("429"), "Too many calls.", <>Wait, then retry. See <Link to="/docs/rate-limits">Rate limits</Link>.</>],
+            ]}
+          />
 
-        <p>
-          Scan uses environment-aware API keys. The key prefix determines whether requests are routed to
-          test or production databases:
-        </p>
+          <Part id="reference" label="Reference" title="Calls">
+            Sign-in calls do not need a token.
+          </Part>
 
-        <table className="docs-table mb-6">
-          <thead>
-            <tr>
-              <th>Key Type</th>
-              <th>Prefix</th>
-              <th>Environment</th>
-              <th>Usage</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Test Keys</td>
-              <td><code>sk_test_</code></td>
-              <td>Test databases and ledgers</td>
-              <td>Development and testing only (no real money)</td>
-            </tr>
-            <tr>
-              <td>Live Keys</td>
-              <td><code>sk_live_</code></td>
-              <td>Production databases and ledgers</td>
-              <td>Production transactions affecting live data</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div className="docs-alert info">
-          <strong>Same Endpoint:</strong> Both test and live keys use the same API endpoint
-          (<code>https://api.ottoafrica.com</code>). The environment is automatically determined by the key prefix.
-        </div>
-
-        <p>
-          <strong>Examples:</strong>
-        </p>
-
-        <ul className="list-disc list-inside space-y-2 mb-6">
-          <li><strong>Test key:</strong> <code>sk_test_abc123xyz789...</code></li>
-          <li><strong>Live key:</strong> <code>sk_live_abc123xyz789...</code></li>
-        </ul>
-
-        <h2 id="scopes">API Key Scopes</h2>
-
-        <p>
-          Scan uses scope-based permissions to control what each API key can access. This follows
-          the principle of least privilege - only grant the minimum permissions needed.
-        </p>
-
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Scope</th>
-              <th>Description</th>
-              <th>Category</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>read:profile</code></td>
-              <td>Access basic merchant profile information</td>
-              <td>Profile</td>
-            </tr>
-            <tr>
-              <td><code>read:giftcards</code></td>
-              <td>View gift card templates and instances</td>
-              <td>Gift Cards</td>
-            </tr>
-            <tr>
-              <td><code>write:issue</code></td>
-              <td>Create and modify gift card templates</td>
-              <td>Gift Cards</td>
-            </tr>
-            <tr>
-              <td><code>write:redemption</code></td>
-              <td>Process gift card and QR code redemptions</td>
-              <td>Redemptions</td>
-            </tr>
-            <tr>
-              <td><code>read:transactions</code></td>
-              <td>View transaction history and details</td>
-              <td>Transactions</td>
-            </tr>
-            <tr>
-              <td><code>read:users</code></td>
-              <td>View staff user information</td>
-              <td>User Management</td>
-            </tr>
-            <tr>
-              <td><code>write:users</code></td>
-              <td>Create and modify staff users</td>
-              <td>User Management</td>
-            </tr>
-            <tr>
-              <td><code>read:loyalty</code></td>
-              <td>View loyalty programs and rewards</td>
-              <td>Loyalty</td>
-            </tr>
-            <tr>
-              <td><code>write:loyalty</code></td>
-              <td>Create and modify loyalty programs</td>
-              <td>Loyalty</td>
-            </tr>
-            <tr>
-              <td><code>write:qr</code></td>
-              <td>Generate QR codes for payments</td>
-              <td>QR Codes</td>
-            </tr>
-            <tr>
-              <td><code>read:financials</code></td>
-              <td>View settlements and balance information</td>
-              <td>Financial</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h2 id="making-requests">Making Authenticated Requests</h2>
-
-        <p>
-          Include your API key in the <code>Authorization</code> header using the Bearer scheme.
-        </p>
-
-        <div className="code-tabs">
-          <div className="tab-buttons">
-            <button
-              className={`tab-button ${activeTab === 'curl' ? 'active' : ''}`}
-              onClick={() => setActiveTab('curl')}
-            >
-              cURL
-            </button>
-            <button
-              className={`tab-button ${activeTab === 'javascript' ? 'active' : ''}`}
-              onClick={() => setActiveTab('javascript')}
-            >
-              JavaScript
-            </button>
-            <button
-              className={`tab-button ${activeTab === 'python' ? 'active' : ''}`}
-              onClick={() => setActiveTab('python')}
-            >
-              Python
-            </button>
-          </div>
-          <div className="tab-content">
-            {activeTab === 'curl' && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="bash"
-                  code={`curl -X GET "https://api.ottoafrica.com/api/merchant/transactions" \\
-  -H "Authorization: Bearer sk_test_your_api_key_here" \\
-  -H "Content-Type: application/json"`}
-                />
-              </div>
-            )}
-            {activeTab === 'javascript' && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="javascript"
-                  code={`const response = await fetch('https://api.ottoafrica.com/api/merchant/transactions', {
-  method: 'GET',
-  headers: {
-    'Authorization': 'Bearer sk_test_your_api_key_here',
-    'Content-Type': 'application/json'
+          <h3 className="docs-ref-group" id="ref-keys">API keys</h3>
+          <EndpointRef
+            id="ref-create-key"
+            method="POST"
+            path="/api/merchant/api-keys"
+            summary="Makes a key for the signed-in business user."
+            body={[
+              { name: "name", type: "string", required: true, description: "1 to 255 characters." },
+              { name: "environment", type: "string", description: <>{c("test")} (default) or {c("live")}. It sets the prefix only.</> },
+              {
+                name: "server_cidrs",
+                type: "string[]",
+                description: <>Optional. Up to 32 CIDRs or hosts (for example {c("203.0.113.0/24")}).</>,
+              },
+            ]}
+            request={`{
+  "name": "Store till",
+  "environment": "test",
+  "server_cidrs": ["203.0.113.10/32"]
+}`}
+            response={`{
+  "status": 201,
+  "message": "API key generated",
+  "data": {
+    "id": 12,
+    "name": "Store till",
+    "environment": "test",
+    "token_prefix": "sk_test_",
+    "plain_text_token": "sk_test_12|<secret>"
   }
-});`}
-                />
-              </div>
-            )}
-            {activeTab === 'python' && (
-              <div className="tab-pane">
-                <CodeBlock
-                  language="python"
-                  code={`import requests
+}`}
+            states={[{ code: "201", tone: "ok", detail: "Scan made the key and sent a security notice." }]}
+          />
+          <EndpointRef
+            method="GET"
+            path="/api/merchant/api-keys"
+            summary="Lists the keys of the signed-in business user."
+            states={[{ code: "200", tone: "ok", detail: "data includes server_cidrs and ip_policy_state. Secrets are never returned." }]}
+          />
+          <EndpointRef
+            id="ref-key-cidrs"
+            method="PATCH"
+            path="/api/merchant/api-keys/:keyId/cidrs"
+            summary="Updates egress CIDRs for one merchant server key you own."
+            body={[
+              { name: "server_cidrs", type: "string[]", required: true, description: "1–32 validated CIDR strings." },
+              { name: "ip_policy_state", type: "string", description: <>{c("observe")} or {c("enforced")}.</> },
+              { name: "expected_updated_at", type: "string", description: "Optional ISO timestamp for optimistic concurrency." },
+            ]}
+            request={`{
+  "server_cidrs": ["203.0.113.10/32", "203.0.113.11/32"],
+  "ip_policy_state": "enforced"
+}`}
+            states={[
+              { code: "200", tone: "ok", detail: "Policy saved." },
+              { code: "400 INVALID_CIDR", tone: "error", detail: "Malformed or disallowed range." },
+              { code: "404", tone: "error", detail: "Key not found or not owned by the caller." },
+            ]}
+          />
+          <EndpointRef
+            id="ref-client-token"
+            method="POST"
+            path="/api/auth/client-token"
+            summary="Makes a short token for the loyalty SDK in a browser or phone. Call it from your server with your API key."
+            body={[
+              { name: "memberId", type: "string", required: true, description: "Your id for the member. 1 to 100 characters." },
+              { name: "sessionId", type: "string", required: true, description: "Your id for the session. 1 to 120 characters." },
+              { name: "ttlSeconds", type: "integer", description: "300 to 3600." },
+              { name: "allowedOrigins", type: "string[]", description: "The web origins that can use the token." },
+              { name: "scopes", type: "string[]", description: "The scopes for the token." },
+            ]}
+            request={`{
+  "memberId": "member-1042",
+  "sessionId": "web-7c9e6679",
+  "ttlSeconds": 900,
+  "allowedOrigins": ["https://shop.example.com"]
+}`}
+            states={[{ code: "200", tone: "ok", detail: "Give the token to the SDK." }]}
+          />
 
-response = requests.get(
-    'https://api.ottoafrica.com/api/merchant/transactions',
-    headers={
-        'Authorization': 'Bearer sk_test_your_api_key_here',
-        'Content-Type': 'application/json'
-    }
-)`}
-                />
-              </div>
-            )}
-          </div>
+          <h3 className="docs-ref-group" id="ref-business">Business sign-in</h3>
+          <EndpointRef
+            id="ref-login"
+            method="POST"
+            path="/api/auth/merchant/login"
+            summary="Signs in a business user with a password."
+            body={[
+              { name: "email", type: "string", description: "Send the email or the phone number." },
+              { name: "phone_number", type: "string", description: "6 characters or more." },
+              COUNTRY,
+              { name: "password", type: "string", required: true, description: "The password." },
+              { name: "fcm_token", type: "string", description: "The push token of the device." },
+            ]}
+            request={`{ "email": "owner@example.com", "password": "<password>" }`}
+            states={[
+              { code: "200", tone: "ok", detail: "The response has the session, or asks for a code." },
+              { code: "401", tone: "error", detail: "The email, phone, or password is wrong." },
+              { code: "429", tone: "error", detail: "More than 8 tries in one minute." },
+            ]}
+          />
+          <EndpointRef
+            id="ref-otp"
+            method="POST"
+            path="/api/auth/merchant/otp/verify"
+            summary="Checks the sign-in code."
+            body={[
+              { name: "email", type: "string", description: "Send the same email or phone as the sign-in." },
+              { name: "phone_number", type: "string", description: "6 characters or more." },
+              { name: "otp", type: "string", required: true, description: "The code. 4 characters or more." },
+            ]}
+            request={`{ "email": "owner@example.com", "otp": "123456" }`}
+            states={[{ code: "200", tone: "ok", detail: "The response has the session." }]}
+          />
+          <EndpointRef
+            id="ref-refresh"
+            method="POST"
+            path="/api/auth/merchant/refresh"
+            summary="Gets a new access token."
+            states={[{ code: "200", tone: "ok", detail: "Use the new access token." }, { code: "401", tone: "error", detail: "Sign in again." }]}
+          />
+
+          <h3 className="docs-ref-group" id="ref-customer">Customer sign-in</h3>
+          <EndpointRef
+            id="ref-initiate"
+            method="POST"
+            path="/api/auth/customer/flow/initiate"
+            summary="Sends a sign-in code to the customer."
+            body={[
+              PHONE,
+              COUNTRY,
+              { name: "channel", type: "string", description: <>{c("phone")} (default) or {c("email")}.</> },
+            ]}
+            request={`{ "phone_number": "0241234567", "country_code": "233" }`}
+            states={[{ code: "200", tone: "ok", detail: "Scan sent the code." }]}
+          />
+          <EndpointRef
+            id="ref-verify"
+            method="POST"
+            path="/api/auth/customer/flow/verify"
+            summary="Checks the code."
+            body={[PHONE, COUNTRY, { name: "otp", type: "string", required: true, description: "The code. 4 characters or more." }]}
+            request={`{ "phone_number": "0241234567", "country_code": "233", "otp": "123456" }`}
+            states={[
+              { code: "200 session", tone: "ok", detail: "A known customer. The response has the session." },
+              { code: "200 new", tone: "pending", detail: "A new customer. Send registration_token to complete." },
+            ]}
+          />
+          <EndpointRef
+            id="ref-complete"
+            method="POST"
+            path="/api/auth/customer/flow/complete"
+            summary="Finishes sign-up for a new customer."
+            body={[
+              { name: "registration_token", type: "string", required: true, description: "From the verify response." },
+              { name: "first_name", type: "string", required: true, description: "The first name." },
+              { name: "last_name", type: "string", required: true, description: "The last name." },
+              { name: "email", type: "string", description: "The email." },
+              { name: "referral_code", type: "string", description: "A referral code." },
+            ]}
+            request={`{
+  "registration_token": "<token>",
+  "first_name": "Ama",
+  "last_name": "Mensah"
+}`}
+            states={[{ code: "200", tone: "ok", detail: "The response has the session." }]}
+          />
         </div>
-
-        <h2 id="rate-limiting">Rate Limiting</h2>
-
-        <p>
-          Scan implements rate limiting to ensure fair usage and system stability. Rate limits are
-          applied per API key and reset periodically.
-        </p>
-
-        <div className="grid md:grid-cols-3 gap-4 mb-6">
-          <div className="docs-card p-4 text-center">
-            <div className="text-2xl font-bold text-scan-blue mb-1">60</div>
-            <div className="text-sm text-gray-600">requests per minute</div>
-          </div>
-          <div className="docs-card p-4 text-center">
-            <div className="text-2xl font-bold text-scan-blue mb-1">1,000</div>
-            <div className="text-sm text-gray-600">requests per hour</div>
-          </div>
-          <div className="docs-card p-4 text-center">
-            <div className="text-2xl font-bold text-scan-blue mb-1">10,000</div>
-            <div className="text-sm text-gray-600">requests per day</div>
-          </div>
-        </div>
-
-        <p>
-          When you exceed rate limits, you'll receive a <code>429 Too Many Requests</code> response
-          with a <code>Retry-After</code> header indicating when you can retry.
-        </p>
-
-        <div className="docs-alert warning">
-          <strong>Rate Limit Headers:</strong> Check the <code>X-RateLimit-Remaining</code> and
-          <code>X-RateLimit-Reset</code> headers in responses to monitor your usage.
-        </div>
-
-        <h2 id="error-responses">Error Responses</h2>
-
-        <p>
-          Authentication failures return specific error codes to help you diagnose issues.
-        </p>
-
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Status Code</th>
-              <th>Error</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>401</td>
-              <td>Unauthorized</td>
-              <td>Missing or invalid API key</td>
-            </tr>
-            <tr>
-              <td>403</td>
-              <td>Forbidden</td>
-              <td>Insufficient permissions for the requested action</td>
-            </tr>
-            <tr>
-              <td>429</td>
-              <td>Too Many Requests</td>
-              <td>Rate limit exceeded</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h2 id="security">Security Best Practices</h2>
-
-        <h3>API Key Security</h3>
-
-        <ul className="list-disc list-inside space-y-2 mb-6">
-          <li><strong>Never expose API keys in client-side code</strong> - Keep them server-side only</li>
-          <li><strong>Use environment variables</strong> - Store keys in environment variables, not in code</li>
-          <li><strong>Rotate keys regularly</strong> - Create new keys and revoke old ones periodically</li>
-          <li><strong>Use minimal scopes</strong> - Only grant the permissions your application actually needs</li>
-          <li><strong>Monitor usage</strong> - Regularly check your API usage in the Merchant Portal</li>
-        </ul>
-
-        <h3>Request Security</h3>
-
-        <ul className="list-disc list-inside space-y-2 mb-6">
-          <li><strong>Use HTTPS only</strong> - All API requests must use HTTPS</li>
-          <li><strong>Validate SSL certificates</strong> - Don't disable SSL verification</li>
-          <li><strong>Handle sensitive data properly</strong> - Don't log API keys or sensitive request data</li>
-          <li><strong>Implement retries</strong> - Handle temporary failures gracefully with exponential backoff</li>
-        </ul>
-
-        <h2>Troubleshooting</h2>
-
-        <h3>Common Issues</h3>
-
-        <div className="space-y-4 mb-6">
-          <div className="docs-alert error">
-            <strong>401 Unauthorized:</strong> Check that your API key is correct and hasn't expired.
-            Make sure you're using the Bearer authentication scheme.
-          </div>
-
-          <div className="docs-alert error">
-            <strong>403 Forbidden:</strong> Your API key doesn't have the required scopes for this endpoint.
-            Check the endpoint documentation for required permissions.
-          </div>
-
-          <div className="docs-alert warning">
-            <strong>429 Too Many Requests:</strong> You've exceeded the rate limit. Wait for the reset
-            period or consider upgrading your plan for higher limits.
-          </div>
-        </div>
-
-        <h2>Testing Your Authentication</h2>
-
-        <p>
-          Test your authentication setup with a simple request to verify everything is working:
-        </p>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/api/health" \\
-  -H "Authorization: Bearer sk_test_your_api_key_here"`}
-        />
-
-        <p>
-          You should receive a successful response. If you get an authentication error, double-check
-          your API key and ensure it's properly formatted in the Authorization header.
-        </p>
-
-        <div className="docs-alert info">
-          <strong>Need Help?</strong> Visit our <a href="/docs/support" className="underline">Support page</a> or
-          check the <a href="https://api.ottoafrica.com/api/docs" className="underline" target="_blank" rel="noopener noreferrer">API Reference</a> for detailed endpoint documentation.
-        </div>
-      </div>
-    </DocsLayout>
+      </DocsLayout>
     </>
   );
 };

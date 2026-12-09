@@ -1,248 +1,176 @@
-import React from 'react';
-import DocsLayout from '../../layout/DocsLayout';
-import SEO from '../../components/SEO';
-import CodeBlock from '../../components/CodeBlock';
-import DocsOpener from '../../components/DocsOpener';
-import MultiLanguageCodeBlock from '../../components/MultiLanguageCodeBlock';
-import './docs.css';
+import React from "react";
+import { Link } from "react-router-dom";
+import DocsLayout from "../../layout/DocsLayout";
+import SEO from "../../components/SEO";
+import EndpointRef from "../../components/EndpointRef";
+import { PageIntro, Facts, Part, Steps, Step, Note } from "../../components/docs/Guide";
+import "./docs.css";
+
+const c = (text) => <code>{text}</code>;
+const TX = "/api/merchant/transactions";
+
+const LIST = `{
+  "status": 200,
+  "message": "Activities retrieved successfully",
+  "data": [
+    {
+      "id": 1042,
+      "activity_type": "SALE",
+      "type": "payment",
+      "title": "Payment received",
+      "customer_name": "Kofi Mensah",
+      "description": "Lunch order",
+      "amount": 5000,
+      "points": null,
+      "status": "Paid",
+      "created_at": "2026-04-02T10:00:00.000Z",
+      "order_id": null,
+      "gift_card_id": null,
+      "payment_public_id": "col_1042",
+      "payment_intent_type": "COLLECT"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "perPage": 20,
+    "total": 150,
+    "totalPages": 8,
+    "hasNextPage": true,
+    "hasPrevPage": false
+  }
+}`;
+
+const RECENT = `{
+  "status": 200,
+  "message": "success",
+  "data": [
+    {
+      "reference": "TX-71804284308610573",
+      "transaction_type": "TRANSFER",
+      "currency": "GHS",
+      "amount_pesewas": 5000,
+      "status": "SUCCEEDED",
+      "created_at": "2026-04-02T10:00:00.000Z",
+      "updated_at": "2026-04-02T10:00:05.000Z"
+    }
+  ]
+}`;
+
+const FILTERS = [
+  { name: "page", type: "integer", description: "The page number. Starts at 1." },
+  { name: "per_page", type: "integer", description: "Items on each page. 100 or fewer." },
+  { name: "activity_type", type: "string", description: <>One activity type, for example {c("SALE")}, {c("EXPENSE")}, or {c("TRANSFER")}.</> },
+  { name: "activity_types", type: "string", description: "More than one activity type, with commas between them." },
+  { name: "direction", type: "string", description: <>{c("inflow")} for money in. {c("outflow")} for money out.</> },
+  { name: "status", type: "string", description: "Shows only items with this status." },
+  { name: "search_param", type: "string", description: <>Search text. {c("search")} is the same filter.</> },
+  { name: "date_filter", type: "string", description: "A date range preset." },
+  { name: "start_date", type: "string", description: "The first date of the range." },
+  { name: "end_date", type: "string", description: "The last date of the range." },
+  { name: "sort_by", type: "string", description: "The sort order." },
+];
 
 /**
- * Transactions.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Transactions: the activity feed of a business.
  */
 const Transactions = () => {
-
-
   const onThisPageItems = [
-    { href: '#overview', label: 'Overview' },
-    { href: '#when-why-how', label: 'When, why, and how' },
-    { href: '#list-transactions', label: 'List Transactions' },
-    { href: '#get-transaction', label: 'Get Transaction Details' },
-    { href: '#transaction-statuses', label: 'Transaction Statuses' },
-    { href: '#filtering', label: 'Filtering & Pagination' },
+    { href: "#overview", label: "Overview" },
+    { href: "#guide", label: "Reconcile your activity" },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-list", label: "List activity", depth: 2 },
+    { href: "#ref-recent", label: "Recent movements", depth: 2 },
   ];
 
   return (
     <>
       <SEO
-        title="Transactions API - Scan Africa API Documentation"
-        description="Learn how to retrieve, filter, and manage payment transactions using Scan Africa API. Complete transaction management guide."
-        keywords="transaction API, payment transactions, transaction history, payment records, Scan transactions"
+        title="Transactions API - Scan Africa Documentation"
+        description="Read the activity feed of a Scan business: sales, expenses, invoices, transfers, gift cards, and loyalty."
+        keywords="transaction API, payment transactions, transaction history, Scan transactions"
         url="https://ottoafrica.com/docs/transactions"
       />
-      <DocsLayout
-        currentPage="/docs/transactions"
-      
-      onThisPageItems={onThisPageItems}
-      nutshell="Access transaction history, payment status, and settlement information. Filter by date, status, or type, and paginate through results."
-    >
-      <div className="docs-content">
-        <h1 id="overview">Transactions API</h1>
+      <DocsLayout currentPage="/docs/transactions" onThisPageItems={onThisPageItems}>
+        <div className="docs-content">
+          <PageIntro
+            eyebrow="Payments"
+            title="Transactions"
+            lead="Read the activity of a business in one feed: sales, expenses, invoices, transfers, gift cards, and loyalty."
+            notFor={
+              <>
+                For the status of one payment, read it in <Link to="/docs/transfers#ref-read">Transfers</Link>. For live events, use <Link to="/docs/webhooks">Webhooks</Link>.
+              </>
+            }
+          />
 
-        <DocsOpener
-          lead="Transactions is the list of money movements on your merchant account. Each record has a status, amount in pesewas, and a type."
-          when="Use this page when you need history, a single record, or a filtered export. Use webhooks for live collect.paid. Use settlements when you need payout batches, not one-by-one events."
-          why="Your books need Scan's record of what happened. Listing by date, status, or type is how you reconcile without guessing."
-          how="Authenticate. GET /api/merchant/transactions with page and filters. GET a transaction ID for detail. Amounts are pesewas (1 GHS = 100 pesewas)."
-        />
+          <Facts
+            items={[
+              { label: "Base path", value: c(TX) },
+              { label: "Sign in", value: "Business session." },
+              { label: "Amounts", value: "Pesewas. 100 pesewas = GHS 1.00." },
+              { label: "Pages", value: <>Up to 100 items on each page. Read {c("meta")} for the page count.</> },
+            ]}
+          />
 
-        <div className="docs-alert warning">
-          <strong>Currency Note:</strong> All currency values are stored in Pesewas (1 GHS = 100 Pesewas).
+          <Part id="guide" label="Guide" title="Reconcile your activity">
+            Read the feed one page at a time and match each item to your records.
+          </Part>
+          <Steps>
+            <Step title="Read the first page" call={{ method: "GET", path: TX, href: "#ref-list" }}>
+              <p>Set the date range and {c("per_page")}. Add {c("direction")} or {c("activity_type")} to make the list smaller.</p>
+            </Step>
+            <Step title="Match each item">
+              <p>
+                Use {c("payment_public_id")} to find the payment in your records. {c("amount")} is in pesewas.
+              </p>
+            </Step>
+            <Step title="Read the next page" call={{ method: "GET", path: TX, href: "#ref-list" }}>
+              <p>
+                While {c("meta.hasNextPage")} is true, add 1 to {c("page")} and read again.
+              </p>
+            </Step>
+          </Steps>
+
+          <Part id="reference" label="Reference" title="Calls">
+            The feed is the same for GET and POST.
+          </Part>
+
+          <EndpointRef
+            id="ref-list"
+            method="GET"
+            path={TX}
+            summary={<>Lists the activity of the business, one page at a time. To send the filters as a JSON body, use {c(`POST ${TX}`)}.</>}
+            query={FILTERS}
+            returns={[
+              { name: "data[].activity_type", type: "string", description: <>For example {c("SALE")}, {c("INVOICE_PAYMENT")}, {c("EXPENSE")}, {c("REFUND")}, or {c("TRANSFER")}.</> },
+              { name: "data[].amount", type: "integer", description: "The amount in pesewas." },
+              { name: "data[].status", type: "string", description: "A label to show the person." },
+              { name: "data[].payment_public_id", type: "string", description: "The id of the payment, when the item is a payment." },
+              { name: "meta", type: "object", description: <>{c("page")}, {c("perPage")}, {c("total")}, {c("totalPages")}, {c("hasNextPage")}, and {c("hasPrevPage")}.</> },
+            ]}
+            request={`GET ${TX}?page=1&per_page=20&direction=inflow`}
+            response={LIST}
+            states={[{ code: "200", tone: "ok", detail: <>{c("data")} is empty when no item matches.</> }]}
+          />
+          <EndpointRef
+            id="ref-recent"
+            method="GET"
+            path={`${TX}/recent`}
+            summary="Lists the 50 latest money movements of your businesses. There are no filters."
+            returns={[
+              { name: "data[].reference", type: "string", description: "The reference of the movement." },
+              { name: "data[].transaction_type", type: "string", description: "The kind of movement." },
+              { name: "data[].amount_pesewas", type: "integer", description: "The amount in pesewas." },
+              { name: "data[].status", type: "string", description: "The status of the movement." },
+            ]}
+            response={RECENT}
+            states={[{ code: "200", tone: "ok", detail: "The newest movement is first." }]}
+          />
+          <Note>
+            <p>There is no call to read one item by id.</p>
+          </Note>
         </div>
-
-        <h2 id="list-transactions">List Transactions</h2>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/merchant/transactions</strong><br />
-          <span className="description">Retrieve a paginated list of transactions</span>
-        </div>
-
-        <p>
-          Retrieve a paginated list of transactions for your merchant account.
-        </p>
-
-        <MultiLanguageCodeBlock
-          requestMethod="GET"
-          requestUrl="/api/merchant/transactions"
-          examples={{
-            curl: `curl -X GET "https://api.ottoafrica.com/merchant/transactions?page=1&per_page=20" \\
-  -H "Authorization: Bearer your_api_key"`,
-            javascript: `const response = await fetch('https://api.ottoafrica.com/merchant/transactions?page=1&per_page=20', {
-  method: 'GET',
-  headers: {
-    'Authorization': 'Bearer your_api_key',
-    'Content-Type': 'application/json'
-  }
-});
-
-const data = await response.json();`,
-            python: `import requests
-
-response = requests.get(
-    'https://api.ottoafrica.com/merchant/transactions',
-    headers={
-        'Authorization': 'Bearer your_api_key',
-        'Content-Type': 'application/json'
-    },
-    params={
-        'page': 1,
-        'per_page': 20
-    }
-)
-
-data = response.json()`
-          }}
-                />
-
-        <h3>Query Parameters</h3>
-
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Parameter</th>
-              <th>Type</th>
-              <th>Required</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>page</code></td>
-              <td>integer</td>
-              <td>No</td>
-              <td>Page number (default: 1)</td>
-            </tr>
-            <tr>
-              <td><code>per_page</code></td>
-              <td>integer</td>
-              <td>No</td>
-              <td>Items per page (default: 20, max: 100)</td>
-            </tr>
-            <tr>
-              <td><code>status</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Filter by status (pending, completed, failed, refunded)</td>
-            </tr>
-            <tr>
-              <td><code>date_from</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Filter from date (YYYY-MM-DD)</td>
-            </tr>
-            <tr>
-              <td><code>date_to</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Filter to date (YYYY-MM-DD)</td>
-            </tr>
-            <tr>
-              <td><code>type</code></td>
-              <td>string</td>
-              <td>No</td>
-              <td>Filter by type (payment, refund, giftcard, loyalty)</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h3>Response</h3>
-
-        <CodeBlock
-          language="json"
-          code={`{
-  "status": "success",
-  "data": [
-    {
-      "id": "txn_1234567890",
-      "amount": 50.00,
-      "currency": "GHS",
-      "status": "completed",
-      "type": "payment",
-      "description": "Gift card purchase",
-      "created_at": "2024-01-15T10:30:00Z",
-      "customer": {
-        "name": "John Doe",
-        "email": "john@example.com"
-      }
-    }
-  ],
-  "meta": {
-    "current_page": 1,
-    "per_page": 20,
-    "total": 150,
-    "total_pages": 8
-  }
-}`}
-        />
-
-        <h2 id="get-transaction">Get Transaction Details</h2>
-
-        <div className="api-endpoint">
-          <span className="method get">GET</span>
-          <strong>/merchant/transactions/{`{transaction_id}`}</strong><br />
-          <span className="description">Retrieve detailed information about a specific transaction</span>
-        </div>
-
-        <CodeBlock
-          language="bash"
-          code={`curl -X GET "https://api.ottoafrica.com/merchant/transactions/txn_1234567890" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <h2 id="transaction-statuses">Transaction Statuses</h2>
-
-        <p>
-          Transactions can have the following statuses:
-        </p>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">pending</h4>
-            <p className="text-gray-600 text-sm">Transaction initiated but not yet completed</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">completed</h4>
-            <p className="text-gray-600 text-sm">Transaction processed</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">failed</h4>
-            <p className="text-gray-600 text-sm">Transaction failed to process</p>
-          </div>
-          <div className="bg-white p-6 rounded-lg border border-gray-200">
-            <h4 className="font-semibold text-gray-900 mb-2">refunded</h4>
-            <p className="text-gray-600 text-sm">Transaction has been refunded</p>
-          </div>
-        </div>
-
-        <h2 id="filtering">Filtering & Pagination</h2>
-
-        <p>
-          Use query parameters to filter and paginate transaction results:
-        </p>
-
-        <CodeBlock
-          language="bash"
-          code={`# Filter by status and date range
-curl -X GET "https://api.ottoafrica.com/merchant/transactions?status=completed&date_from=2024-01-01&date_to=2024-01-31" \\
-  -H "Authorization: Bearer your_api_key"
-
-# Paginate through results
-curl -X GET "https://api.ottoafrica.com/merchant/transactions?page=2&per_page=50" \\
-  -H "Authorization: Bearer your_api_key"`}
-        />
-
-        <div className="docs-alert info">
-          <strong>Tip:</strong> Use the <code>meta</code> object in the response to implement pagination
-          controls in your application.
-        </div>
-
-        <div className="docs-alert success">
-          <strong>Need Help?</strong> Check the <a href="https://api.ottoafrica.com/api/docs" className="underline" target="_blank" rel="noopener noreferrer">API Reference</a> for complete endpoint documentation,
-          or visit our <a href="/docs/support" className="underline">Support page</a>.
-        </div>
-      </div>
-    </DocsLayout>
+      </DocsLayout>
     </>
   );
 };

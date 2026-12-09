@@ -2,26 +2,41 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../../layout/DocsLayout";
 import SEO from "../../../components/SEO";
-import DocsOpener from "../../../components/DocsOpener";
 import CodeBlock from "../../../components/CodeBlock";
+import { PageIntro, Facts, SimpleTable, Note } from "../../../components/docs/Guide";
 import inventory from "../../../data/fcl/unifiedApi.json";
 import "../docs.css";
 
+const c = (text) => <code>{text}</code>;
+
+const HEADER_EXAMPLE = `X-API-KEY: <partner key>
+X-Channel-Id: <channel id>
+X-Request-Id: <traceable request id>
+Content-Type: application/json`;
+
+const HEADER_ROWS = [
+  [c("X-API-KEY"), "The partner key. Keep it on the server."],
+  [c("X-Channel-Id"), "The channel. Scan sends this header on each call."],
+  [c("X-Request-Id"), "A request id that you can trace."],
+  [c("Content-Type"), c("application/json")],
+];
+
 /**
- * Unified External Channels overview (STE).
+ * Unified External Channels overview.
  */
 const UnifiedOverview = () => {
   const groups = [...new Set(inventory.endpoints.map((e) => e.group))];
+  const groupRows = groups.map((group) => {
+    const rows = inventory.endpoints.filter((e) => e.group === group);
+    return [group, rows.length, rows.map((row) => <div key={row.id}>{c(`${row.method} ${row.path}`)}</div>).slice(0, 2)];
+  });
+
   const onThisPageItems = [
     { href: "#overview", label: "Overview" },
     { href: "#access", label: "Access" },
     { href: "#groups", label: "Endpoint groups" },
     { href: "#pin", label: "PIN Management" },
   ];
-
-  const headerExample = `X-API-KEY: <partner key>
-X-Request-Id: <traceable request id>
-Content-Type: application/json`;
 
   return (
     <>
@@ -32,72 +47,57 @@ Content-Type: application/json`;
         keywords="FCL Unified API, External Channels, PIN Management"
         url="https://ottoafrica.com/fcl/unified"
       />
-      <DocsLayout
-        currentPage="/fcl/unified"
-        onThisPageItems={onThisPageItems}
-        nutshell="Unified uses /api/ext/v1. Keep its partner key separate from the Payment Gateway key."
-      >
+      <DocsLayout currentPage="/fcl/unified" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="overview">Unified External Channels</h1>
-
-          <DocsOpener
+          <PageIntro
+            eyebrow="Unified Channels"
+            title="Unified External Channels"
             lead="Unified External Channels covers products, customer onboarding, investments, loans, OTP, refunds, and PIN Management."
-            when="Use Unified when Scan must create a customer, manage a product, send OTP, or run PIN. Do not use Gateway results to certify these paths."
-            why="This contract is separate from Payment Gateway. Historical Gateway traffic does not prove Unified availability."
-            how="Call the Unified base URL with that API's key. Start with products and PIN. See the catalog below for method-path pairs."
+            notFor={
+              <>
+                To collect or pay out, use the <Link to="/fcl/gateway">Payment Gateway</Link>. A Gateway result does not prove a
+                Unified path.
+              </>
+            }
           />
-          <p>
-            Base URL: <code>{inventory.verification.baseUrl}</code>
-          </p>
 
-          <div className="docs-alert info">
-            Source: {inventory.source}. Review date: {inventory.reviewDate}. The
-            catalog has {inventory.requestCount} request variants and{" "}
-            {inventory.uniqueEndpointCount} unique method-path pairs.
-          </div>
+          <Facts
+            items={[
+              { label: "Base URL", value: c(inventory.verification.baseUrl) },
+              { label: "Sign in", value: <>{c("X-API-KEY")} partner key. Not the Payment Gateway key.</> },
+              { label: "Catalog", value: `${inventory.requestCount} request variants. ${inventory.uniqueEndpointCount} unique method and path pairs.` },
+              { label: "Source", value: `${inventory.source}. Review date ${inventory.reviewDate}.` },
+            ]}
+          />
 
           <h2 id="access">Access</h2>
           <p>
-            Use a server-held partner <code>X-API-KEY</code>. Add a traceable{" "}
-            <code>X-Request-Id</code>. Do not reuse or rotate Payment Gateway
-            merchant keys for Unified access.
+            This contract is separate from Payment Gateway. Earlier Gateway traffic does not prove that Unified is available.
           </p>
-          <CodeBlock language="bash" code={headerExample} />
+          <SimpleTable head={["Header", "Value"]} rows={HEADER_ROWS} />
+          <CodeBlock language="bash" code={HEADER_EXAMPLE} />
+          <Note tone="warning" title="Before you call">
+            <p>Make sure that the caller has authority to act for the customer.</p>
+            <p>Do not use or rotate Payment Gateway merchant keys for Unified access.</p>
+          </Note>
           <p>
-            Make sure that the caller is authorized to act for the customer
-            before you submit a request.
-          </p>
-          <p>
-            Authenticated product reads returned HTTP 200 when the channel
-            header was omitted. Creation, transfers, OTP delivery, and PIN
-            changes need approved sandbox fixtures.
+            Authenticated product reads returned HTTP 200 when the request did not send the channel header. Creation, transfers, OTP delivery, and
+            PIN changes need approved sandbox fixtures.
           </p>
 
           <h2 id="groups">Endpoint groups</h2>
-          <ul className="list-disc list-inside space-y-2 mb-6">
-            {groups.map((group) => (
-              <li key={group}>{group}</li>
-            ))}
-          </ul>
           <p>
-            Open the{" "}
-            <Link to="/fcl/unified-reference">
-              Unified endpoint reference
-            </Link>{" "}
-            for fields and saved examples.
+            Start with products and PIN. The <Link to="/fcl/unified-reference">Unified endpoint reference</Link> has the fields for each
+            call.
           </p>
+          <SimpleTable head={["Group", "Calls", "Examples"]} rows={groupRows} />
 
           <h2 id="pin">PIN Management</h2>
           <p>
-            PIN Management creates, verifies, updates, and recovers a six-digit
-            customer PIN with security questions.
+            PIN Management creates, verifies, updates, and recovers a six-digit customer PIN with a security question.
           </p>
           <p>
-            Scan routes customer PIN operations to these Unified endpoints. Scan
-            does not store the local transaction PIN table.
-          </p>
-          <p>
-            Read the{" "}
+            Scan sends customer PIN operations to these Unified endpoints. Scan does not keep a local transaction PIN table. Read the{" "}
             <Link to="/fcl/pin-management">PIN Management guide</Link>.
           </p>
         </div>

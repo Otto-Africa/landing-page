@@ -3,26 +3,81 @@ import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
 import EndpointRef from "../../components/EndpointRef";
-import DocsOpener from "../../components/DocsOpener";
+import { PageIntro, Facts, Part, Steps, Step, SimpleTable, Note } from "../../components/docs/Guide";
 import "./docs.css";
 
+const BASE = "/api/merchant/cosmollm";
+const CUSTOMER = "/api/customer/cosmollm";
+
+const c = (text) => <code>{text}</code>;
+
+const CHAT_REQUEST = `{
+  "message": "Summarize unpaid invoices for this week",
+  "session_id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+  "stream": false
+}`;
+
+const CHAT_RESPONSE = `{
+  "message": "success",
+  "data": {
+    "reply": "Three invoices are still unpaid this week.",
+    "intent": "operational",
+    "session_id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+    "narrative": "Three invoices are still unpaid this week."
+  }
+}`;
+
+const EXECUTE_REQUEST = `{
+  "action_id": "product.update",
+  "parameters": {},
+  "idempotency_key": "8f14e45f-ceea-467f-a0d6-4e9a0c1b2d3e",
+  "session_id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+}`;
+
+const DOCUMENT_REQUEST = `{
+  "title": "Supplier contract",
+  "text_content": "This agreement is between ...",
+  "session_id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+}`;
+
+const USAGE_STATES = [
+  { code: "429 AI_USAGE_LIMIT", tone: "error", detail: "The plan has no AI uses left this week." },
+  { code: "403 AI_FEATURE_NOT_IN_PLAN", tone: "error", detail: "The plan does not include this feature." },
+];
+
+const CHAT_ROWS = [
+  [c("GET"), c(`${BASE}/chats`), "List up to 50 chats."],
+  [c("POST"), c(`${BASE}/chats`), <>Create an empty chat. Body: {c("title")}, optional. Returns {c("session_id")}.</>],
+  [c("GET"), c(`${BASE}/chats/:id`), <>Read the messages of a chat. Query: {c("before_id")}, {c("limit")} (1 to 100). 404 {c("CHAT_NOT_FOUND")}.</>],
+  [c("DELETE"), c(`${BASE}/chats/:id`), <>Delete a chat. 404 {c("CHAT_NOT_FOUND")}.</>],
+  [c("GET"), c(`${BASE}/briefing`), "Read the current briefing. The briefing is a short status summary."],
+  [c("POST"), c(`${BASE}/briefing/seen`), <>Mark the briefing as seen. Body: {c("fingerprint")}, optional.</>],
+  [c("GET"), "/api/merchant/ai-usage", "Read the plan and the AI uses left this week."],
+];
+
+const CUSTOMER_ROWS = [
+  [c("POST"), c(`${CUSTOMER}/chat`), <>Send a message. The body is the same as the merchant chat. {c("branch_at_message_id")} drops that message and all later messages, then answers.</>],
+  [c("GET"), c(`${CUSTOMER}/chats`), "List the chats."],
+  [c("POST"), c(`${CUSTOMER}/chats`), "Create a chat."],
+  [c("GET"), c(`${CUSTOMER}/chats/:id`), <>Read a chat. Query: {c("before_id")}, {c("limit")} (up to 100).</>],
+  [c("DELETE"), c(`${CUSTOMER}/chats/:id`), "Delete a chat."],
+  [c("POST"), c(`${CUSTOMER}/actions/execute`), <>Run an action that the customer confirmed. The body is the same as the merchant execute, without {c("case_id")}. {c("action_id")} is 80 characters or fewer.</>],
+  [c("GET"), "/api/customer/ai-usage", "Read the plan and the AI uses left this week."],
+];
+
 /**
- * CosmoLLM conversations module.
+ * CosmoLLM: chat for a merchant and for a customer. Guide first, then reference.
  */
 const LlmConversations = () => {
   const onThisPageItems = [
-    { href: "#purpose", label: "Overview" },
-    { href: "#when-why-how", label: "When, why, and how" },
-    { href: "#chat", label: "Chat" },
-    { href: "#documents", label: "Documents" },
-    { href: "#actions", label: "Actions" },
-    { href: "#customer", label: "Customer Cosmo" },
+    { href: "#overview", label: "Overview" },
+    { href: "#guide-chat", label: "Ask a question" },
+    { href: "#guide-action", label: "Run a confirmed action" },
+    { href: "#guide-document", label: "Add a document" },
+    { href: "#reference", label: "Reference" },
+    { href: "#ref-merchant", label: "Merchant calls", depth: 2 },
+    { href: "#ref-customer", label: "Customer calls", depth: 2 },
   ];
-
-  const chatExample = `{
-  "message": "Summarize unpaid invoices for this week",
-  "stream": false
-}`;
 
   return (
     <>
@@ -32,229 +87,172 @@ const LlmConversations = () => {
         keywords="Scan CosmoLLM, LLM conversations, merchant chat API"
         url="https://ottoafrica.com/docs/llm"
       />
-      <DocsLayout
-        currentPage="/docs/llm"
-        onThisPageItems={onThisPageItems}
-        nutshell="CosmoLLM is chat for a merchant or a customer. Attach a document, read the briefing, then execute an action."
-      >
+      <DocsLayout currentPage="/docs/llm" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 id="purpose">LLM Conversations</h1>
-
-          <DocsOpener
-            lead="CosmoLLM is chat over business data for a merchant, and a separate chat for a customer."
-            when="Use the merchant paths when a business asks a question or attaches a document. Use the customer paths for a signed-in customer. There is no public chatbot."
-            why="Merchants need a guided path over invoices, collect status, and documents. Execute is the call that changes data."
-            how="Authenticate. POST /api/merchant/cosmollm/chat with a message. POST documents when you have a file. POST actions/execute when the person has confirmed."
+          <PageIntro
+            eyebrow="CosmoLLM"
+            title="CosmoLLM"
+            lead="CosmoLLM is a chat over business data for a merchant. A customer has a separate chat. There is no public chatbot."
+            notFor={
+              <>
+                For sign-in, see <Link to="/docs/identity">Identity</Link>. To move money without chat, use{" "}
+                <Link to="/docs/transfers">Transfers</Link>.
+              </>
+            }
           />
 
-          <p>
-            See <Link to="/docs/identity">Identity</Link> for authentication.
-          </p>
-
-          <h2 id="chat">Chat</h2>
-          <p>
-            Send a message to CosmoLLM. Scan returns a reply and can keep a
-            session ID for later turns.
-          </p>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/chat</code>
-                </td>
-                <td>Send a message</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>GET</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/chats</code>
-                </td>
-                <td>List chat sessions</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/chats</code>
-                </td>
-                <td>Create an empty chat session</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>GET</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/chats/:id</code>
-                </td>
-                <td>Read messages in a session</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>DELETE</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/chats/:id</code>
-                </td>
-                <td>Delete a session</td>
-              </tr>
-            </tbody>
-          </table>
-          <EndpointRef
-            method="POST"
-            path="/api/merchant/cosmollm/chat"
-            summary="Sends one turn. stream false returns JSON. stream true writes a server-sent event stream and does not use this JSON body."
-            request={chatExample}
-            response={`{
-  "message": "success",
-  "data": {
-    "reply": "Three invoices are still unpaid this week.",
-    "intent": "operational",
-    "session_id": "sess_1042",
-    "narrative": "Three invoices are still unpaid this week."
-  }
-}`}
-            states={[
-              { code: "200", tone: "ok", detail: "reply is the text. intent is the turn kind. session_id continues the chat." },
-              { code: "200 action", tone: "pending", detail: "A write stays on action_preview until the merchant confirms. Nothing runs on the first ask." },
-              { code: "422", tone: "error", detail: "message is missing." },
+          <Facts
+            items={[
+              { label: "Base path", value: <>{c(BASE)} and {c(CUSTOMER)}</> },
+              { label: "Sign in", value: <>Merchant session for {c(BASE)}. Customer session for {c(CUSTOMER)}.</> },
+              { label: "Ids", value: <>{c("session_id")} and {c("idempotency_key")} are UUIDs.</> },
+              { label: "Limits", value: "Chat and documents count against the weekly AI uses of the plan." },
             ]}
           />
 
-          <h2 id="documents">Documents and briefing</h2>
-          <p>
-            Upload text or a file for CosmoLLM to read. The daily briefing
-            returns a short status summary.
-          </p>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/documents</code>
-                </td>
-                <td>Submit document text or a multipart file</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>GET</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/briefing</code>
-                </td>
-                <td>Read the current briefing</td>
-              </tr>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/briefing/seen</code>
-                </td>
-                <td>Mark the briefing as seen</td>
-              </tr>
-            </tbody>
-          </table>
+          <Part id="guide-chat" label="Guide" title="Ask a question">
+            Send a message. Keep the session id to continue the same chat.
+          </Part>
 
-          <h2 id="actions">Actions</h2>
-          <p>Execute is the call that changes merchant data.</p>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <code>POST</code>
-                </td>
-                <td>
-                  <code>/api/merchant/cosmollm/actions/execute</code>
-                </td>
-                <td>Execute an action the merchant confirmed</td>
-              </tr>
-            </tbody>
-          </table>
-          <div className="docs-alert warning">
-            <strong>CAUTION:</strong> An execute call can change merchant data.
-            Confirm the payload before you execute.
-          </div>
+          <Steps>
+            <Step title="Send the message" call={{ method: "POST", path: `${BASE}/chat`, href: "#ref-chat" }}>
+              <p>Send {c("message")}. For the next turn, send the {c("session_id")} from the reply.</p>
+              <p>Send {c("stream")} {c("true")} to get a server-sent event stream.</p>
+            </Step>
+            <Step title="Show the reply" call={{ method: "POST", path: `${BASE}/chat`, href: "#ref-chat" }}>
+              <p>Show {c("reply")}. When the reply has {c("action_preview")}, show it and ask the person to confirm.</p>
+              <p>Nothing changes on the first ask.</p>
+            </Step>
+          </Steps>
 
-          <h2 id="customer">Customer Cosmo</h2>
+          <Part id="guide-action" label="Guide" title="Run a confirmed action">
+            Execute is the only call that changes data.
+          </Part>
+
+          <Steps>
+            <Step title="Execute the action" call={{ method: "POST", path: `${BASE}/actions/execute`, href: "#ref-execute" }}>
+              <p>Send the {c("action_id")} and the {c("parameters")} that the person confirmed. Put a new UUID in {c("idempotency_key")}.</p>
+              <p>For a money action, send the six-digit {c("transaction_pin")}.</p>
+            </Step>
+            <Step title="Read the result" call={{ method: "POST", path: `${BASE}/actions/execute`, href: "#ref-execute" }}>
+              <p>Read {c("ok")}. Show {c("narrative")} in both cases.</p>
+            </Step>
+          </Steps>
+
+          <Note tone="warning" title="Confirm first">
+            <p>An execute call can change merchant data. Confirm the payload with the person before you call it.</p>
+          </Note>
+
+          <Part id="guide-document" label="Guide" title="Add a document">
+            Give CosmoLLM a document to read in the chat.
+          </Part>
+
+          <Steps>
+            <Step title="Send the document" call={{ method: "POST", path: `${BASE}/documents`, href: "#ref-documents" }}>
+              <p>Send a file as multipart, or send the text as JSON.</p>
+              <p>Send the {c("session_id")} to attach the document to a chat.</p>
+            </Step>
+          </Steps>
+
+          <Part id="reference" label="Reference" title="Calls">
+            What each call takes and what it returns.
+          </Part>
+
+          <h3 className="docs-ref-group" id="ref-merchant">Merchant calls</h3>
+
+          <EndpointRef
+            id="ref-chat"
+            method="POST"
+            path={`${BASE}/chat`}
+            summary="Sends one turn. stream false returns JSON. stream true writes a server-sent event stream and does not use this JSON body."
+            body={[
+              { name: "message", type: "string", description: "The question. 4000 characters or fewer. An empty message is the welcome turn. It does not count as an AI use." },
+              { name: "session_id", type: "UUID", description: "The chat to continue." },
+              { name: "stream", type: "boolean", description: "True returns a server-sent event stream." },
+              { name: "context", type: "object", description: "More data for the turn." },
+              { name: "branch_at_index", type: "integer", description: "Drop the history from this message index, then answer. Use it to edit and send again." },
+              { name: "questionnaire_response", type: "object", description: <>{c("action_id")} and {c("answers")}. Scan keeps the answers from earlier turns in the same chat.</> },
+            ]}
+            returns={[
+              { name: "reply", type: "string", description: "The answer text." },
+              { name: "intent", type: "string", description: "The kind of turn." },
+              { name: "session_id", type: "UUID", description: "Send this on the next turn." },
+              { name: "narrative", type: "string", description: "The main answer text." },
+              { name: "action_preview", type: "object", description: "A change that waits for the person to confirm." },
+              { name: "action_questionnaire", type: "object", description: "Questions that Scan needs answered before the action." },
+            ]}
+            request={CHAT_REQUEST}
+            response={CHAT_RESPONSE}
+            states={[
+              { code: "200", tone: "ok", detail: "reply is the text. session_id continues the chat." },
+              { code: "200 action", tone: "pending", detail: "A change stays in action_preview until the merchant confirms. Nothing runs on the first ask." },
+              { code: "422", tone: "error", detail: "A field has the wrong type, or session_id is not a UUID." },
+              ...USAGE_STATES,
+            ]}
+          />
+
+          <EndpointRef
+            id="ref-execute"
+            method="POST"
+            path={`${BASE}/actions/execute`}
+            summary="Runs an action that the merchant confirmed. This call can change merchant data."
+            body={[
+              { name: "action_id", type: "string", required: true, description: <>From {c("action_preview")}.</> },
+              { name: "parameters", type: "object", required: true, description: "The confirmed values." },
+              { name: "idempotency_key", type: "UUID", required: true, description: "A new UUID for each new action." },
+              { name: "session_id", type: "UUID", description: "The chat of the action." },
+              { name: "case_id", type: "UUID", description: "The case of the action." },
+              { name: "transaction_pin", type: "string", description: "Money actions only. The six-digit transaction PIN." },
+            ]}
+            returns={[
+              { name: "ok", type: "boolean", description: "True when the action ran." },
+              { name: "narrative", type: "string", description: "What happened, or why the action did not run. In the language of the chat." },
+              { name: "data", type: "object", description: "Only when ok is true." },
+              { name: "receipt", type: "object", description: "Only when ok is true." },
+            ]}
+            request={EXECUTE_REQUEST}
+            requestNote="Copy action_id and parameters from the action_preview of the chat. This example leaves parameters empty."
+            states={[
+              { code: "200 ok", tone: "ok", detail: "ok is true. The action ran." },
+              { code: "200 not ok", tone: "failed", detail: "ok is false. narrative tells why." },
+              { code: "422", tone: "error", detail: "action_id, parameters, or idempotency_key is missing, or the PIN is not six digits." },
+            ]}
+          />
+
+          <EndpointRef
+            id="ref-documents"
+            method="POST"
+            path={`${BASE}/documents`}
+            summary="Adds a document for CosmoLLM to read. Send a multipart file or JSON text."
+            body={[
+              { name: "title", type: "string", required: true, description: "JSON: 1 to 255 characters. Multipart: optional. Scan uses the file name." },
+              { name: "text_content", type: "string", required: true, description: "JSON only. 1 to 500,000 characters." },
+              { name: "file", type: "file", description: "Multipart only. One file." },
+              { name: "session_id", type: "UUID", description: "The chat to attach the document to." },
+              { name: "case_id", type: "UUID", description: "The case to attach the document to." },
+              { name: "message", type: "string", description: "A question about the document. 4000 characters or fewer." },
+              { name: "document_type", type: "string", description: "JSON only. 64 characters or fewer." },
+            ]}
+            request={DOCUMENT_REQUEST}
+            requestNote="This is the JSON form. For a file, send multipart with the file and the same field names."
+            states={[
+              { code: "201", tone: "ok", detail: "Scan accepted the document." },
+              { code: "400", tone: "error", detail: "The multipart body has no file, or the file is too large." },
+              { code: "403 CASE_ACCESS_DENIED", tone: "error", detail: "The caller cannot use that case." },
+              ...USAGE_STATES,
+            ]}
+          />
+
+          <p>Chats, briefing, and usage:</p>
+          <SimpleTable head={["Method", "Path", "What it does"]} rows={CHAT_ROWS} />
+
+          <h3 className="docs-ref-group" id="ref-customer">Customer calls</h3>
           <p>
-            Customers chat on their own session. A recipient written as{" "}
-            <code>$tag</code> is that Scan tag. A questionnaire reply keeps
-            answers from earlier turns in the same chat. A payment card follows
-            that payment until it reaches a final status, including an internal
-            send that is still crediting. Executing a money action still needs
-            the transaction PIN. Weekly AI use is on{" "}
-            <code>GET /api/customer/ai-usage</code>.
+            A customer chats in a customer session. A recipient written as {c("$tag")} is that Scan tag. A payment card follows
+            the payment to a final status. This includes an internal send that Scan is still crediting. A money action needs the
+            transaction PIN.
           </p>
-          <table className="docs-table mb-6">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/customer/cosmollm/chat</code></td>
-                <td>Send a message</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/customer/cosmollm/chats</code></td>
-                <td>List chats</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/customer/cosmollm/chats</code></td>
-                <td>Create a chat</td>
-              </tr>
-              <tr>
-                <td><code>GET</code></td>
-                <td><code>/api/customer/cosmollm/chats/:id</code></td>
-                <td>Read a chat</td>
-              </tr>
-              <tr>
-                <td><code>DELETE</code></td>
-                <td><code>/api/customer/cosmollm/chats/:id</code></td>
-                <td>Delete a chat</td>
-              </tr>
-              <tr>
-                <td><code>POST</code></td>
-                <td><code>/api/customer/cosmollm/actions/execute</code></td>
-                <td>Run an action the customer confirmed</td>
-              </tr>
-            </tbody>
-          </table>
+          <SimpleTable head={["Method", "Path", "What it does"]} rows={CUSTOMER_ROWS} />
         </div>
       </DocsLayout>
     </>

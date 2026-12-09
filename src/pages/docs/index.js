@@ -2,395 +2,137 @@ import React from "react";
 import { Link } from "react-router-dom";
 import DocsLayout from "../../layout/DocsLayout";
 import SEO from "../../components/SEO";
-import DocsOpener from "../../components/DocsOpener";
+import { PageIntro, Facts, Part, Steps, Step } from "../../components/docs/Guide";
 import "./docs.css";
 
+const c = (text) => <code>{text}</code>;
+
+const TASKS = [
+  {
+    group: "Move money",
+    items: [
+      { to: "/docs/transfers", title: "Send money", text: "Send from a Scan wallet to a Scan user, a MoMo number, or a bank." },
+      { to: "/docs/payments", title: "Collect a payment", text: "Ask a customer to pay by MoMo, card, bank, or Scan." },
+      { to: "/docs/qr-codes", title: "Accept QR payments", text: "Resolve a scanned code and pay it." },
+      { to: "/docs/escrow", title: "Hold money in escrow", text: "Keep a payment until the recipient delivers." },
+      { to: "/docs/bill-splits", title: "Split a bill", text: "Ask friends to pay their share of a payment." },
+      { to: "/docs/webhooks", title: "Get payment events", text: "Receive a signed POST when a collect is paid." },
+    ],
+  },
+  {
+    group: "Know your money",
+    items: [
+      { to: "/docs/transactions", title: "Read activity", text: "List sales, expenses, and transfers of a business." },
+      { to: "/docs/settlements", title: "Check the balance", text: "Read the wallet balance and the payout requests." },
+      { to: "/docs/accounting", title: "Keep the books", text: "Record sales and bills, and close a period." },
+    ],
+  },
+  {
+    group: "Keep customers",
+    items: [
+      { to: "/docs/loyalty", title: "Run a loyalty program", text: "Give points, levels, and vouchers." },
+      { to: "/docs/promotions", title: "Give discounts", text: "Make promotions with dates and rules." },
+      { to: "/docs/gift-cards", title: "Sell gift cards", text: "Issue and redeem gift cards." },
+    ],
+  },
+  {
+    group: "Sign in and security",
+    items: [
+      { to: "/docs/authentication", title: "Sign in a user", text: "Get a session with a phone number and a code." },
+      { to: "/docs/pin", title: "Check a PIN", text: "Approve a payment with the transaction PIN." },
+      { to: "/docs/user-management", title: "Manage team members", text: "Invite staff and set their roles." },
+    ],
+  },
+];
+
 /**
- * Docs Index.
- * Route-level components compose shared UI primitives so merchant workflows stay consistent across the portal.
+ * Docs home: what you can build, and where to start.
  */
 const DocsIndex = () => {
+  const onThisPageItems = [
+    { href: "#overview", label: "Overview" },
+    { href: "#start", label: "Start here" },
+    { href: "#build", label: "What do you want to build?" },
+    { href: "#help", label: "Help" },
+  ];
+
   return (
     <>
       <SEO
         title="API Documentation - Scan Africa"
-        description="Complete API documentation for Scan Africa. Learn how to integrate payments, gift cards, loyalty programs, and QR codes into your application."
+        description="Scan API documentation. Send and collect money, run loyalty programs, and keep the books from your own app."
         keywords="Scan API documentation, payment API, gift card API, loyalty program API, QR code API, Africa payments API"
         url="https://ottoafrica.com/docs"
       />
-      <DocsLayout currentPage="/docs">
+      <DocsLayout currentPage="/docs" onThisPageItems={onThisPageItems}>
         <div className="docs-content">
-          <h1 className="text-4xl font-bold text-gray-900 mb-8">
-            API Platform
-          </h1>
-
-          <DocsOpener
-            lead="Scan is the public partner API at https://api.ottoafrica.com. These docs cover Payments, Identity, Loyalty, LLM Conversations, and Accounting."
-            when="Start here when you join as a partner. Open Getting started for the first request. Open a module page when you already know the product."
-            why="Partners call Scan, not provider hosts. One Bearer key and one host keep collect, PIN, loyalty, and books on the same contract."
-            how="Create an API key. Send Authorization: Bearer sk_test_.... Read When to use, Why, and How at the top of each page, then follow the paths on that page."
+          <PageIntro
+            eyebrow="Scan API"
+            title="Build with Scan"
+            lead="Send and collect money, run loyalty programs, and keep the books from your own app. Every call goes to one host with one key."
           />
 
-          {/* Quickstart Block (OpenAI Style) */}
-          <div className="bg-[#F5F7F7] rounded-2xl p-8 mb-12 flex flex-col lg:flex-row gap-8 items-center border border-gray-100">
-            <div className="flex-1">
-              <h2 className="text-2xl font-bold text-gray-900 mb-3">
-                Developer quickstart
-              </h2>
-              <p className="text-gray-600 mb-6 text-base">
-                Make your first API request in minutes. Learn the basics of the
-                Scan platform.
+          <Facts
+            items={[
+              { label: "Host", value: c("https://api.ottoafrica.com") },
+              { label: "Auth", value: <>{c("Authorization: Bearer <key>")}</> },
+              { label: "Format", value: "JSON in, JSON out." },
+              { label: "Amounts", value: "Pesewas. 100 pesewas = GHS 1.00." },
+            ]}
+          />
+
+          <Part id="start" label="Start here" title="Make your first call">
+            Do these steps once. Then open the page for the task you need.
+          </Part>
+          <Steps>
+            <Step title="Get an API key">
+              <p>
+                Make an API key in Scan Business. Use small amounts while you build, because a test key also moves real money.
               </p>
-              <Link
-                to="/docs/getting-started"
-                className="bg-black text-white px-5 py-2.5 rounded-full font-medium hover:bg-gray-800 transition-colors inline-block text-sm"
-              >
-                Get started
-              </Link>
-            </div>
-            <div className="flex-1 bg-white rounded-xl p-5 shadow-sm border border-gray-200 w-full font-mono text-sm overflow-x-auto">
-              <div className="flex items-center justify-between mb-3">
-                <div className="text-gray-400 text-xs">javascript</div>
-                <svg
-                  className="w-4 h-4 text-gray-400"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                  />
-                </svg>
-              </div>
-              <div className="text-pink-600">
-                import{" "}
-                <span className="text-gray-800">
-                  &#123; ScanCustomerSdk &#125;
-                </span>{" "}
-                from{" "}
-                <span className="text-green-600">
-                  "@scanafrica/customer-sdk-js"
-                </span>
-                ;
-              </div>
-              <div className="text-blue-600 mt-2">
-                const{" "}
-                <span className="text-gray-800">
-                  sdk = new ScanCustomerSdk(&#123;
-                </span>
-              </div>
-              <div className="text-gray-800 ml-4">
-                baseUrl:{" "}
-                <span className="text-green-600">
-                  "https://api.ottoafrica.com"
-                </span>
-                ,
-              </div>
-              <div className="text-gray-800 ml-4">
-                clientToken:{" "}
-                <span className="text-green-600">
-                  "&lt;from your server&gt;"
-                </span>
-                ,
-              </div>
-              <div className="text-gray-800">&#125;);</div>
-              <div className="text-blue-600 mt-2">
-                const{" "}
-                <span className="text-gray-800">
-                  res = await sdk.lookupMember(
-                </span>
-                <span className="text-green-600">"MEMBER-CODE"</span>
-                <span className="text-gray-800">);</span>
-              </div>
-              <div className="text-gray-500 mt-2 text-xs">
-                <Link
-                  to="/docs/sdks"
-                  className="text-gray-500 hover:text-black underline-offset-2 hover:underline"
-                >
-                  npm @scanafrica/*
-                </Link>
-                <span className="text-gray-400"> — loyalty SDKs</span>
-              </div>
-            </div>
-          </div>
+            </Step>
+            <Step title="Make a call">
+              <p>
+                Follow the <Link to="/docs/getting-started">Quickstart</Link> to send your first request.
+              </p>
+            </Step>
+            <Step title="Test the flow">
+              <p>
+                Use the <Link to="/docs/testing">Testing</Link> page to pay and collect without real money.
+              </p>
+            </Step>
+          </Steps>
 
-          {/* Platform modules */}
-          <div className="mb-12 border border-gray-200 rounded-2xl p-6 bg-white">
-            <h2 className="text-xl font-bold text-gray-900 mb-3">
-              Platform modules
-            </h2>
-            <p className="text-gray-600 mb-4 text-sm">
-              Partners call Scan at <code>https://api.ottoafrica.com</code>.
-              Each module page states what it does and lists the Scan paths.
-            </p>
-            <ul className="space-y-2 text-sm text-gray-600 list-disc list-inside">
-              <li>
-                <Link
-                  to="/docs/payments"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Payments
-                </Link>{" "}
-                — collect, payout, transfers, webhooks
-              </li>
-              <li>
-                <Link
-                  to="/docs/identity"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Identity
-                </Link>{" "}
-                — login, API keys, transaction PIN, sessions
-              </li>
-              <li>
-                <Link
-                  to="/docs/loyalty"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Loyalty Management
-                </Link>{" "}
-                — programs, clubs, levels, vouchers
-              </li>
-              <li>
-                <Link
-                  to="/docs/promotions"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Promotions
-                </Link>{" "}
-                — discounts, schedule, programs desk
-              </li>
-              <li>
-                <Link
-                  to="/docs/llm"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  LLM Conversations
-                </Link>{" "}
-                — merchant and customer Cosmo chat, cases, documents, actions
-              </li>
-              <li>
-                <Link
-                  to="/docs/accounting"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Accounting
-                </Link>{" "}
-                — sales, bills, tax, reconcile, period close
-              </li>
-            </ul>
-          </div>
-
-          {/* What's new */}
-          <div className="mb-12 border border-gray-200 rounded-2xl p-6 bg-white">
-            <h2 className="text-xl font-bold text-gray-900 mb-3">
-              Product updates
-            </h2>
-            <ul className="space-y-2 text-sm text-gray-600 list-disc list-inside">
-              <li>
-                <Link
-                  to="/docs/transfers"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Money flow
-                </Link>{" "}
-                — quote, PIN, then submit on <code>/api/money-flow/v1</code>.
-                HTTP 202 means an internal send is accepted and the recipient
-                is not credited yet
-              </li>
-              <li>
-                <Link
-                  to="/docs/loyalty"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Loyalty clubs
-                </Link>{" "}
-                — levels, missions, till vouchers, join and search
-              </li>
-              <li>
-                <Link
-                  to="/docs/gift-cards"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Gift cards
-                </Link>{" "}
-                — occasion, drawing and stamps, and a holder decision when you
-                pause or end a card
-              </li>
-              <li>
-                <Link
-                  to="/docs/promotions"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Promotions
-                </Link>{" "}
-                — weekday and hour rules can be cleared; a used promo cannot
-                be deleted
-              </li>
-              <li>
-                <Link
-                  to="/docs/bill-splits"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Bill splits
-                </Link>{" "}
-                — one share per friend, paid by Scan send or a public link
-              </li>
-              <li>
-                <Link
-                  to="/docs/escrow"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Escrow
-                </Link>{" "}
-                — hold a wallet payment until delivery, then release or dispute
-              </li>
-              <li>
-                <Link
-                  to="/docs/payments#ratings"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Ratings
-                </Link>{" "}
-                — a store payment and an invoice paid to a business use the
-                same rating call
-              </li>
-              <li>
-                <Link
-                  to="/docs/webhooks"
-                  className="text-[#0B2B26] hover:underline"
-                >
-                  Webhooks
-                </Link>{" "}
-                — <code>collect.paid</code> fires on every settlement
-              </li>
-            </ul>
-          </div>
-
-          {/* Features Grid */}
-          <div className="mb-12">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">
-                Core capabilities
-              </h2>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-5">
-              <Link to="/docs/payments" className="docs-card block">
-                <h3 className="text-lg font-semibold mb-2">Payments</h3>
-                <p className="text-gray-600 text-sm">
-                  Collect money and send payouts through Scan.
-                </p>
-              </Link>
-              <Link to="/docs/identity" className="docs-card block">
-                <h3 className="text-lg font-semibold mb-2">Identity</h3>
-                <p className="text-gray-600 text-sm">
-                  Login, API keys, PIN, and session security.
-                </p>
-              </Link>
-              <Link to="/docs/loyalty" className="docs-card block">
-                <h3 className="text-lg font-semibold mb-2">
-                  Loyalty Management
-                </h3>
-                <p className="text-gray-600 text-sm">
-                  Programs, clubs, levels, and vouchers.
-                </p>
-              </Link>
-              <Link to="/docs/promotions" className="docs-card block">
-                <h3 className="text-lg font-semibold mb-2">Promotions</h3>
-                <p className="text-gray-600 text-sm">
-                  Discounts, schedules, and the programs desk.
-                </p>
-              </Link>
-              <Link to="/docs/bill-splits" className="docs-card block">
-                <h3 className="text-lg font-semibold mb-2">Bill splits</h3>
-                <p className="text-gray-600 text-sm">
-                  Split a payment. Each friend pays their share.
-                </p>
-              </Link>
-              <Link to="/docs/escrow" className="docs-card block">
-                <h3 className="text-lg font-semibold mb-2">Escrow</h3>
-                <p className="text-gray-600 text-sm">
-                  Hold a wallet payment until delivery.
-                </p>
-              </Link>
-              <Link to="/docs/llm" className="docs-card block">
-                <h3 className="text-lg font-semibold mb-2">
-                  LLM Conversations
-                </h3>
-                <p className="text-gray-600 text-sm">
-                  CosmoLLM chat, cases, and actions.
-                </p>
-              </Link>
-              <Link to="/docs/accounting" className="docs-card block">
-                <h3 className="text-lg font-semibold mb-2">Accounting</h3>
-                <p className="text-gray-600 text-sm">
-                  Sales, bills, tax, and reconcile.
-                </p>
-              </Link>
-            </div>
-          </div>
-
-          {/* Additional Resources */}
-          <div className="grid md:grid-cols-2 gap-8 mb-12 border-t border-gray-100 pt-8">
-            <div>
-              <h3 className="text-lg font-bold text-gray-900 mb-4">
-                Resources
-              </h3>
-              <ul className="space-y-3">
-                <li>
-                  <Link
-                    to="/docs/sdks"
-                    className="text-gray-600 hover:text-black transition-colors text-sm"
-                  >
-                    SDKs & Libraries
+          <h2 id="build">What do you want to build?</h2>
+          {TASKS.map((group) => (
+            <section key={group.group}>
+              <h3>{group.group}</h3>
+              <div className="docs-tasks">
+                {group.items.map((item) => (
+                  <Link key={item.to + item.title} to={item.to} className="docs-card">
+                    <span className="docs-card-title">{item.title}</span>
+                    <span className="docs-card-description">{item.text}</span>
+                    <span className="docs-card-link">Open guide →</span>
                   </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/docs/webhooks"
-                    className="text-gray-600 hover:text-black transition-colors text-sm"
-                  >
-                    Webhooks Guide
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/docs/error-handling"
-                    className="text-gray-600 hover:text-black transition-colors text-sm"
-                  >
-                    Error Handling
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-gray-900 mb-4">Support</h3>
-              <ul className="space-y-3">
-                <li>
-                  <Link
-                    to="/docs/support"
-                    className="text-gray-600 hover:text-black transition-colors text-sm"
-                  >
-                    Help Center
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="https://api.ottoafrica.com/api/health"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-gray-600 hover:text-black transition-colors text-sm"
-                  >
-                    API Status
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          <h2 id="help">Help</h2>
+          <ul>
+            <li>
+              <Link to="/docs/error-handling">Error handling</Link>: what each error means and what to do.
+            </li>
+            <li>
+              <Link to="/docs/rate-limits">Rate limits</Link>: how many calls you can make.
+            </li>
+            <li>
+              <Link to="/docs/sdks">SDKs and libraries</Link>: the packages for JavaScript and other languages.
+            </li>
+            <li>
+              <Link to="/docs/support">Support</Link>: how to get help from Scan.
+            </li>
+          </ul>
         </div>
       </DocsLayout>
     </>
