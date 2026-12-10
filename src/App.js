@@ -79,6 +79,7 @@ import InviteReferralPage from "./pages/InviteReferralPage";
 import GiftCardShare from "./pages/GiftCardShare";
 import GiftCardReceive from "./pages/GiftCardReceive";
 import InvestmentGiftReceive from "./pages/InvestmentGiftReceive";
+import Verify from "./pages/Verify";
 import PayPage from "./pages/PayPage";
 import PersonPayPage from "./pages/PersonPayPage";
 import SplitPayPage from "./pages/SplitPayPage";
@@ -228,6 +229,9 @@ function App() {
           path="/investment-gift/receive"
           element={<InvestmentGiftReceive />}
         />
+
+        {/* Check a certificate or statement is genuine: QR on the paper, ?code= */}
+        <Route path="/verify" element={<Verify />} />
 
         {/* Pay – scan merchant QR: /pay/:qrId?amount= (deeplink to app or download) */}
         <Route path="/pay/:qrId" element={<PayPage />} />

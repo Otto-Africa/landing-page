@@ -5,7 +5,7 @@ import { getApiUrl } from "../config/env";
 import "./GiftCardShare.css";
 
 /**
- * Investment certificate link: a fixed deposit someone booked at FCL in the
+ * Gifted investment link: a fixed deposit someone booked at FCL in the
  * recipient's name. The preview shows who sent it and its term only; claiming
  * happens in the Scan app, with the account opened on the phone it was sent to.
  */
@@ -131,13 +131,13 @@ const InvestmentGiftReceive = () => {
       <div className="gift-card-share-container">
         <div className="gift-card-share-content">
           <div className="gift-card-icon">📈</div>
-          <h1>{gift?.senderName || "Someone"} sent you an investment certificate</h1>
+          <h1>{gift?.senderName || "Someone"} gifted you an investment</h1>
           <p>It's a fixed deposit with FCL in your name. It stays yours until it matures.</p>
 
           {gift && (
             <>
               <div className="gift-card-preview" style={{ background: "#0B2B26" }}>
-                <span className="gift-card-preview-title">Investment Certificate</span>
+                <span className="gift-card-preview-title">Gifted investment</span>
                 <span className="gift-card-preview-merchant">{gift.productName}</span>
                 <span className="gift-card-preview-value">
                   {friendlyDate(gift.maturesOn) ? `Matures ${friendlyDate(gift.maturesOn)}` : STATE_COPY[gift.depositState] || "Being booked with FCL"}
@@ -145,7 +145,7 @@ const InvestmentGiftReceive = () => {
               </div>
 
               {gift.message && <p className="gift-card-cta-text">“{gift.message}”</p>}
-              {gift.claimed && <p className="gift-card-cta-text">This certificate has been claimed. Open the Scan app to view it.</p>}
+              {gift.claimed && <p className="gift-card-cta-text">This gift has been claimed. Open the Scan app to view it, and get its investment certificate there.</p>}
               {!gift.claimed && <p className="gift-card-cta-text">Download the Scan app and sign up or sign in with the phone number this gift was sent to. Once your account is open, open this link in the app to claim it. There's no deadline.</p>}
 
               {(showDownload || !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) && (
